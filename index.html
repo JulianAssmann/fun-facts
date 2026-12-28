@@ -48,6 +48,10 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 #ideas{display:grid;gap:10px;margin-top:14px}
 #ideas button{display:block;width:100%;text-align:left;min-height:56px;padding:10px 16px;border-radius:16px;background:#ffe394;font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 #ideas button:hover{background:#ffd35c}
+#len{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:18px;padding-top:14px;border-top:1px solid #23150d22}
+#less,#more{width:44px;height:44px;border-radius:50%;background:#23150d14;font-size:24px;font-weight:700;line-height:1}
+#len button:disabled{opacity:.35;cursor:default}#many{min-width:88px;text-align:center}
+#auto{min-height:44px;background:none;padding:0;text-decoration:underline;text-underline-offset:3px}
 #ideas small{display:block;font-size:14px;font-weight:400}
 #form button,#ask button{min-height:56px;padding:0 24px;border-radius:16px;background:var(--good);color:#fff;font-size:22px}
 #card :focus-visible{outline-color:#23150d}
@@ -59,6 +63,7 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 <p id="q" class="big"></p>
 <form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Your question for the group" placeholder="How many mugs do you own?"><button class="big" id="suggest">Suggest</button></form>
 <div id="ideas"></div>
+<div id="len"><button id="less" type="button" aria-label="Fewer rounds">&minus;</button><strong id="many" aria-live="polite"></strong><button id="more" type="button" aria-label="More rounds">+</button><span id="how"></span><button id="auto" type="button">Set automatically</button></div>
 <form id="form"><input id="num" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Your answer"><button class="big" id="lock">Lock in</button></form>
 </section>
 <p id="say" aria-live="polite"></p>
@@ -155,7 +160,7 @@ function makeRoom(code){
       const m={id:self,p:o};hub?relay(m):send(up,m);fire();return Promise.resolve()},
     onPeers(f){onP.push(f);fire()},onConnection(f){onC.push(f);setTimeout(()=>f(live))}};
   claim();return room}
-const N=8,MAX=12,$=i=>document.getElementById(i);
+const TOP=24,MAX=12,$=i=>document.getElementById(i);
 const COL=["#d4006f","#1660e8","#7436f0","#00786c","#fff4dc","#b3122e","#5b3a29"];
 const BODY=["M12 96V50a38 38 0 0 1 76 0v46q-10-9-19 0-10-9-19 0-10-9-19 0-9-9-19 0Z","M50 12c30 0 44 34 42 60-1 18-14 24-42 24S9 90 8 72C6 46 20 12 50 12Z","M20 34 14 8l22 14h28L86 8l-6 26c10 14 10 62-6 62H26C10 96 10 48 20 34Z"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -165,16 +170,21 @@ const isId=u=>typeof u==="string"&&/^p[a-z0-9]{6,12}$/.test(u);
 const name=n=>(typeof n==="string"?n.replace(/\p{C}/gu,"").trim().slice(0,16):"")||"Player";
 // Shared game state. Every page carries a copy in its presence and adopts the one with the highest v, so no host is needed.
 // t the question (empty while the group picks one), q counts questions, h past rounds as [points, names in line], f phase: 0 answer, 1 place, 2 first player's last move, 3 revealed, 4 game over
+// n rounds chosen by hand (0 = automatic), m rounds of the running game (0 until it starts)
 // o turn order, i whose turn, l the line from most to least, P players of this round {n name, c look, a answer once placed}
-const fresh=()=>({v:0,s:rnd(),q:0,t:"",h:[],f:0,o:[],i:0,l:[],P:{}});
+const fresh=()=>({v:0,s:rnd(),q:0,t:"",h:[],n:0,m:0,f:0,o:[],i:0,l:[],P:{}});
 let G=fresh(),room=null,synced=false,online=false,peers=[],nick="",look=rnd()%21,me="p"+rnd().toString(36).padStart(7,"0"),mine=null,d=null,drag=null,here="",trouble=0,sug="",shown=99,timer=0;
+// Average points a randomly ordered line of 0 to 12 names would score. The final rating counts only what is above this.
+const LUCK=[0, 1, 1.5, 2.0, 2.42, 2.79, 3.14, 3.47, 3.77, 4.06, 4.33, 4.6, 4.85];
+// Automatic length: at least 6 rounds, and everyone goes first equally often.
+const auto=c=>c<2?6:c*Math.ceil(6/c);
 const ask=t=>(typeof t==="string"?t.replace(/\p{C}/gu,"").trim().slice(0,120):"");
 function clean(g){ // other pages' state is untrusted: rebuild it or drop it
-  if(!g||!int(g.v,1e7)||!int(g.s,2e9)||!int(g.q,1e6)||typeof g.t!=="string"||!Array.isArray(g.h)||g.h.length>N||!g.h.every(x=>Array.isArray(x)&&int(x[1],MAX)&&int(x[0],x[1]))||!int(g.f,4)||!int(g.i,MAX)||!Array.isArray(g.o)||!Array.isArray(g.l)||g.o.length>MAX||g.l.length>MAX)return null;
+  if(!g||!int(g.v,1e7)||!int(g.s,2e9)||!int(g.q,1e6)||typeof g.t!=="string"||!Array.isArray(g.h)||g.h.length>TOP||!int(g.n,TOP)||!int(g.m,TOP)||!g.h.every(x=>Array.isArray(x)&&int(x[1],MAX)&&int(x[0],x[1]))||!int(g.f,4)||!int(g.i,MAX)||!Array.isArray(g.o)||!Array.isArray(g.l)||g.o.length>MAX||g.l.length>MAX)return null;
   const P={};for(const u of g.o){const p=isId(u)&&g.P?.[u];if(!p)return null;P[u]={n:name(p.n),c:int(p.c,20)?p.c:0};if(Number.isFinite(p.a))P[u].a=p.a}
   if(Object.keys(P).length!==g.o.length||new Set(g.l).size!==g.l.length||!g.l.every(u=>P[u]&&"a"in P[u]))return null;
   if((g.f===1||g.f===2)&&!g.o[g.i])return null;
-  return{v:g.v,s:g.s,q:g.q,t:ask(g.t),h:g.h.map(x=>[x[0],x[1]]),f:g.f,o:[...g.o],i:g.i,l:[...g.l],P}}
+  return{v:g.v,s:g.s,q:g.q,t:ask(g.t),h:g.h.map(x=>[x[0],x[1]]),n:g.n,m:g.m,f:g.f,o:[...g.o],i:g.i,l:[...g.l],P}}
 const newer=(a,b)=>a.v-b.v||(JSON.stringify(a)>JSON.stringify(b)?1:JSON.stringify(a)<JSON.stringify(b)?-1:0);
 const key=()=>G.s+"."+G.q;
 const answered=()=>mine&&mine.k===key();
@@ -187,6 +197,7 @@ function crew(){
   for(const p of peers){const q=p.presence||{};if(p.kind!=="viewer"||p.sameTab||!isId(q.u)||q.u===me)continue;
     const o=m.get(q.u);if(!o||p.updatedAt>o.t)m.set(q.u,{u:q.u,n:name(q.n),c:int(q.c,20)?q.c:0,z:!!q.z,ok:!!G.t&&q.k===key(),s:ask(q.s),d:q.d,t:p.updatedAt})}
   return[{u:me,me:true,n:myName(),c:look,z:false,ok:!!G.t&&!!answered(),s:sug},...[...m.values()].sort((a,b)=>a.u<b.u?-1:1)]}
+const total=c=>G.m||G.n||auto(Math.min(MAX,(c||crew()).filter(p=>!p.z).length));
 const turn=()=>G.f===1||G.f===2?G.o[G.i]:null,myTurn=()=>turn()===me;
 const rest=()=>G.l.filter(u=>u!==turn());
 function set(g){const was=G;G=g;if(was.v!==g.v||was.s!==g.s){d=myTurn()?(G.f===2?G.l.indexOf(me):G.l.length?null:0):null;drag=null}
@@ -198,7 +209,7 @@ function reveal(l,P,o){step({f:3,l,P,o,i:0,h:[...G.h,l.length>1?[keepers(l,P).si
 function begin(){
   if(G.f!==0||!G.t)return;const c=crew().filter(p=>p.ok).slice(0,MAX);if(c.length<2||!answered())return;
   const o=c.map(p=>p.u).sort(),k=G.h.length%o.length,P={};c.forEach(p=>P[p.u]={n:p.n,c:p.c});
-  step({f:1,o:[...o.slice(k),...o.slice(0,k)],i:0,l:[],P})}
+  step({f:1,m:total(),o:[...o.slice(k),...o.slice(0,k)],i:0,l:[],P})}
 function place(){
   if(!myTurn()||d===null||!answered())return;
   const l=rest();l.splice(d,0,me);const P={...G.P,[me]:{...G.P[me],a:mine.a}};
@@ -213,8 +224,8 @@ function skip(){ // the player whose turn it is has gone
   o.length>1?step({o,P,f:2,i:0}):reveal(G.l,P,o)}
 function go(){
   if(G.f===0)begin();else if(myTurn())place();
-  else if(G.f===3)G.h.length>=N?step({f:4}):step({f:0,q:G.q+1,t:"",o:[],l:[],P:{},i:0});
-  else if(G.f===4)step({f:0,q:G.q+1,t:"",h:[],o:[],l:[],P:{},i:0})}
+  else if(G.f===3)G.h.length>=total()?step({f:4}):step({f:0,q:G.q+1,t:"",o:[],l:[],P:{},i:0});
+  else if(G.f===4)step({f:0,q:G.q+1,t:"",h:[],m:0,o:[],l:[],P:{},i:0})}
 function parse(t){
   t=t.trim().replace(/[\s'’]/g,"");
   if(/^-?\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,"");
@@ -261,11 +272,13 @@ addEventListener("pointermove",x=>{
 for(const t of["pointerup","pointercancel"])addEventListener(t,x=>{if(drag&&x.pointerId===drag.id){drag=null;render()}});
 function nudge(by){if(!myTurn())return;const n=rest().length;d=d===null?(by<0?n:n):Math.max(0,Math.min(n,d+by));push();render()}
 function render(){
-  const c=crew(),u=turn(),f=G.f,pick=f===0&&!G.t,done=f===3&&!open()?G.h.slice(0,-1):G.h,pts=done.reduce((n,x)=>n+x[0],0),max=done.reduce((n,x)=>n+x[1],0),who=u&&u!==me?(c.find(p=>p.u===u)?.n||G.P[u].n):"";
+  const c=crew(),N=total(c),u=turn(),f=G.f,pick=f===0&&!G.t,done=f===3&&!open()?G.h.slice(0,-1):G.h,pts=done.reduce((n,x)=>n+x[0],0),max=done.reduce((n,x)=>n+x[1],0),who=u&&u!==me?(c.find(p=>p.u===u)?.n||G.P[u].n):"";
   txt("round",f===4?"Game over":`Round ${Math.min(N,G.h.length+(f===3?0:1))} of ${N}`);txt("score",`Team score: ${pts}`);
   put($("dots"),Array.from({length:N},(_,i)=>{const x=done[i];return x?`<i style="background:linear-gradient(90deg,var(--good) ${x[1]?100*x[0]/x[1]:0}%,var(--bad) 0)"></i>`:`<i class="${i===done.length&&f<4?"now":""}"></i>`}).join(""));
   txt("q",f===4?`${pts} of ${max} names in the right place`:pick?"What do you want to know about each other?":G.t);
-  $("ask").hidden=$("ideas").hidden=!pick;txt("suggest",sug?"Change":"Suggest");
+  $("ask").hidden=$("ideas").hidden=$("len").hidden=!pick;txt("suggest",sug?"Change":"Suggest");
+  txt("many",`${N} ${N===1?"round":"rounds"}`);$("less").disabled=N<=G.h.length+1;$("more").disabled=N>=TOP;
+  $("auto").hidden=!G.n||G.h.length>0;txt("how",G.n||G.h.length?"":c.length>1?`Automatic for ${c.length} players`:"Adapts to the number of players");
   const ideas=pick?c.filter(p=>p.s):[];
   put($("ideas"),ideas.map(p=>`<button type="button" data-u="${p.u}">${esc(p.s)}<small>${p.me?"Your suggestion":"From "+esc(p.n)}. Tap to play it</small></button>`).join(""));
   $("form").hidden=f!==0||pick;txt("lock",answered()?"Change":"Lock in");
@@ -276,7 +289,8 @@ function render(){
   else if(f===1)m=u===me?(G.l.length?"Your turn. Drag your name to where you think you belong.":"You go first, so your name starts the line."):`${who} is ${G.l.length?"finding a spot":"starting the line"}.`+(inIt?"":" You can join in the next round.");
   else if(f===2)m=u===me?"You went first, so you may move your name one last time.":`${who} went first and may move one last time.`;
   else if(f===3){const[x,n]=G.h[G.h.length-1]||[0,0];m=G.l.length<2?"Not enough players finished this round.":!open()?"Revealing from the bottom up…":x===n?`Perfect order. ${n} points for the team!`:`${x} of ${n} in the right place, so ${x} ${x===1?"point":"points"}. The names set to the side broke the order.`}
-  else m=pts===max?"A flawless game.":pts>=max*.7?"You know each other rather well.":"Plenty left to learn about each other.";
+  else {const luck=G.h.reduce((n,x)=>n+LUCK[x[1]],0),k=(pts-luck)/(max-luck||1);
+    m=!max?"No round was finished.":`${Math.round(100*pts/max)}%. `+(pts===max?"A flawless game.":k>=.6?"You know each other very well.":k>=.25?"You know each other fairly well, with a few surprises.":k>=.05?"A little better than guessing.":"About as good as guessing. Plenty left to learn about each other.")}
   txt("say",m);
   const can=f===0?answered()&&ready>1:f>2||u===me&&d!==null;
   $("go").hidden=pick||f===3&&!open()||(f===0?c.length<2||!answered():(f===1||f===2)&&u!==me);$("go").disabled=!can;
@@ -323,6 +337,8 @@ function start(h){
     mine={k:key(),a};$("num").value="";$("num").blur();push();render()};
   $("ask").onsubmit=e=>{e.preventDefault();const t=ask($("idea").value);if(!t){$("idea").focus();return}sug=t;$("idea").value="";push();render()};
   $("ideas").onclick=e=>{const b=e.target.closest("button"),p=b&&crew().find(x=>x.u===b.dataset.u);if(p?.s&&G.f===0&&!G.t)step({t:p.s})};
+  const len=by=>{const n=by?Math.max(G.h.length+1,Math.min(TOP,total()+by)):0;if(G.f===0&&!G.t)step({n,m:G.h.length?n:0})};
+  $("less").onclick=()=>len(-1);$("more").onclick=()=>len(1);$("auto").onclick=()=>len(0);
   $("go").onclick=go;$("skip").onclick=skip;$("up").onclick=()=>nudge(-1);$("down").onclick=()=>nudge(1);
   $("swap").onclick=()=>{if(G.f===0&&G.t)step({q:G.q+1,t:""})};
   $("nick").oninput=e=>{nick=e.target.value;push();render()};
