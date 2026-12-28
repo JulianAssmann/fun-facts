@@ -7,9 +7,25 @@ A multiplayer party game that runs as a static site. No accounts, no build step,
 1. Create a repository and add all the files in this folder to its root, including `fonts/` and `.nojekyll`.
 2. Open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
 3. Open the address GitHub shows. The page creates a room and adds its code after the `#`.
-4. Press **Copy invite link** and send it to the other players.
+4. Press **Einladungslink kopieren** (Copy invite link) and send it to the other players.
 
 Each address without a code opens a new room, so several groups can play at once.
+
+## Languages
+
+All texts are in `translations.json`. The first language in the file is the default, currently German, and each player can switch at the top of the page.
+
+- **Change a text:** edit it in the file. Keep placeholders such as `{name}` or `{n}`.
+- **Add a language:** copy the whole `en` block, give it a new language code such as `fr`, and translate the texts. `_name` is what the language menu shows. No code changes are needed, and missing texts fall back to the default language.
+- **Singular and plural:** keys ending in `.one` and `.other` are picked by number.
+
+The questions themselves are not translated, because your group writes them.
+
+## Password (optional)
+
+Press **Mit Passwort schützen** while you are alone in the room, choose a password, then send the others the new link and the password separately. Upper and lower case don't matter.
+
+The password itself is never sent anywhere. The browser combines it with the room code to work out the room's real address, so the link alone is not enough to join. Someone with a wrong password ends up alone in an empty room. Use a phrase rather than a short word, because short ones can be guessed.
 
 ## How multiplayer works
 
@@ -17,7 +33,7 @@ Browsers connect to each other with WebRTC, through [PeerJS](https://peerjs.com)
 
 - **Introductions:** browsers find each other through PeerJS's free public server. It offers no uptime guarantee. To run your own, install the npm package `peer` and set `SIGNAL` near the top of the script in `index.html`.
 - **Networks:** strict company networks and some VPNs block WebRTC. A phone on mobile data is the usual way round.
-- **Privacy:** PeerJS's server, its relay servers and Google's STUN server see players' IP addresses, and players' browsers can see each other's. Anyone with an invite link can join.
+- **Privacy:** PeerJS's server, its relay servers and Google's STUN server see players' IP addresses, and players' browsers can see each other's. Without a password, anyone with an invite link can join.
 - **Trust:** answers stay on your device until you place your name. After that they are hidden on screen, but a determined player could find them in the browser's developer tools.
 
 ## Licences of included files

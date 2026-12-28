@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fun facts line-up</title>
-<meta name="description" content="A party game: answer a question about yourself, then line up in the right order together.">
+<title>Fun Facts</title>
+<meta name="description" content="Partyspiel: Beantwortet Fragen über euch selbst und ordnet euch gemeinsam in der richtigen Reihenfolge ein.">
 <style>
 @font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-ext-400-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
@@ -27,12 +27,20 @@ header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-cont
 header h1{font-size:34px}
 header label{display:flex;align-items:center;gap:10px;font-weight:500}
 #nick{width:160px;height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:transparent;font-size:16px}
+@media(max-width:600px){header label{order:3}}
+#lang{height:44px;padding:0 10px;border:2px solid var(--ink);border-radius:22px;background:var(--bg);color:inherit;font:inherit;font-size:16px;font-weight:500;cursor:pointer}
 #nick::placeholder{color:inherit;opacity:.7}
 #bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px max(5vw,16px) 0}#live{margin:0}
-#invite{min-height:44px;padding:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#invite,#pw{min-height:44px;padding:0;background:none;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#gate{max-width:560px;margin:16px max(5vw,16px) 0;padding:20px;border-radius:22px;background:var(--card);color:var(--cink)}
+#gate p{margin:0 0 12px}#gate div{display:flex;flex-wrap:wrap;gap:12px}
+#pass{flex:1 1 200px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
+#enter{min-height:56px;padding:0 24px;border-radius:16px;background:var(--good);color:#fff;font-size:22px}
+#gate :focus-visible{outline-color:#23150d}.locked main,.locked footer,.locked #bar{display:none!important}
 </style>
-<header><h1>Fun facts line-up</h1><label for="nick">Your name <input id="nick" maxlength="16" autocomplete="off" placeholder="Player"></label></header>
-<div id="bar"><p id="live">Connecting…</p><button id="invite" type="button">Copy invite link</button></div>
+<header><h1>Fun Facts</h1><label for="nick"><span data-t="yourName">Dein Name</span> <input id="nick" maxlength="16" autocomplete="off" placeholder="Gast"></label><select id="lang" aria-label="Sprache" data-aria="language"><option>Deutsch</option></select></header>
+<div id="bar"><p id="live">Verbinde…</p><button id="invite" type="button">Einladungslink kopieren</button><button id="pw" type="button" hidden></button></div>
+<form id="gate" hidden><p id="gatel"></p><div><input id="pass" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="gatel"><button class="big" id="enter"></button></div></form>
 <style>
 main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:flex;flex-direction:column;gap:16px;justify-content:center}
 #card{background:var(--card);color:var(--cink);border-radius:22px;padding:20px clamp(18px,5vw,36px) 24px;box-shadow:0 8px 0 #23150d33}
@@ -61,10 +69,10 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 <section id="card">
 <div id="top"><span id="round"></span><span id="score"></span></div><div id="dots" aria-hidden="true"></div>
 <p id="q" class="big"></p>
-<form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Your question for the group" placeholder="How many mugs do you own?"><button class="big" id="suggest">Suggest</button></form>
+<form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Deine Frage an die Gruppe" data-aria="askLabel" placeholder="Wie viele Tassen besitzt du?" data-ph="askExample"><button class="big" id="suggest">Vorschlagen</button></form>
 <div id="ideas"></div>
-<div id="len"><button id="less" type="button" aria-label="Fewer rounds">&minus;</button><strong id="many" aria-live="polite"></strong><button id="more" type="button" aria-label="More rounds">+</button><span id="how"></span><button id="auto" type="button">Set automatically</button></div>
-<form id="form"><input id="num" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Your answer"><button class="big" id="lock">Lock in</button></form>
+<div id="len"><button id="less" type="button" aria-label="Weniger Runden" data-aria="roundsFewer">&minus;</button><strong id="many" aria-live="polite"></strong><button id="more" type="button" aria-label="Mehr Runden" data-aria="roundsMore">+</button><span id="how"></span><button id="auto" type="button" data-t="roundsAuto">Automatisch festlegen</button></div>
+<form id="form"><input id="num" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Deine Antwort" data-aria="answerLabel"><button class="big" id="lock">Festlegen</button></form>
 </section>
 <p id="say" aria-live="polite"></p>
 <style>
@@ -87,8 +95,8 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 #acts button:disabled{opacity:.4;cursor:default}
 #acts .alt{background:transparent;color:var(--ink);border:3px solid var(--ink);flex:0 1 auto;font:700 16px Rubik,system-ui,sans-serif}
 </style>
-<div id="board" hidden><p>Most</p><p id="least">Least</p></div>
-<div id="acts"><button id="up" class="alt">Move up</button><button id="down" class="alt">Move down</button><button id="go" class="big"></button><button id="skip" class="alt"></button><button id="swap" class="alt">Different question</button></div>
+<div id="board" hidden><p data-t="most">Am meisten</p><p id="least" data-t="least">Am wenigsten</p></div>
+<div id="acts"><button id="up" class="alt" data-t="up">Nach oben</button><button id="down" class="alt" data-t="down">Nach unten</button><button id="go" class="big"></button><button id="skip" class="alt"></button><button id="swap" class="alt" data-t="different">Andere Frage</button></div>
 </main>
 <style>
 footer{padding:0 16px 20px;background:linear-gradient(transparent 74px,var(--floor) 74px)}
@@ -102,7 +110,7 @@ footer{padding:0 16px 20px;background:linear-gradient(transparent 74px,var(--flo
 #crew strong,#crew small{display:block;line-height:1.25;overflow-wrap:anywhere}#crew small{font-size:14px}
 footer p{text-align:center;margin:12px auto 0;font-size:14px}
 </style>
-<footer id="foot"><div id="crew"></div><p>Tap your creature to change its look.</p></footer>
+<footer id="foot"><div id="crew"></div><p data-t="lookHint">Tippe auf deine Figur, um sie zu verändern.</p></footer>
 <script src="peerjs.min.js"></script>
 <script>
 {
@@ -160,6 +168,16 @@ function makeRoom(code){
       const m={id:self,p:o};hub?relay(m):send(up,m);fire();return Promise.resolve()},
     onPeers(f){onP.push(f);fire()},onConnection(f){onC.push(f);setTimeout(()=>f(live))}};
   claim();return room}
+// All texts live in translations.json. Its first language is the default and fills gaps in the others.
+let TEXT={},lang="",noRoom="";
+const first=()=>Object.keys(TEXT)[0];
+function tr(key,v={}){
+  const pick=l=>{const d=TEXT[l]||{};return"n"in v?d[key+"."+new Intl.PluralRules(l).select(v.n)]??d[key+".other"]??d[key]:d[key]};
+  return(pick(lang)??pick(first())??key).replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
+function words(){document.documentElement.lang=$("lang").value=lang;
+  for(const e of document.querySelectorAll("[data-t]"))e.textContent=tr(e.dataset.t);
+  for(const e of document.querySelectorAll("[data-aria]"))e.setAttribute("aria-label",tr(e.dataset.aria));
+  for(const e of document.querySelectorAll("[data-ph]"))e.placeholder=tr(e.dataset.ph)}
 const TOP=24,MAX=12,$=i=>document.getElementById(i);
 const COL=["#d4006f","#1660e8","#7436f0","#00786c","#fff4dc","#b3122e","#5b3a29"];
 const BODY=["M12 96V50a38 38 0 0 1 76 0v46q-10-9-19 0-10-9-19 0-10-9-19 0-9-9-19 0Z","M50 12c30 0 44 34 42 60-1 18-14 24-42 24S9 90 8 72C6 46 20 12 50 12Z","M20 34 14 8l22 14h28L86 8l-6 26c10 14 10 62-6 62H26C10 96 10 48 20 34Z"];
@@ -167,7 +185,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const rnd=()=>1+Math.floor(Math.random()*1e9);
 const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
 const isId=u=>typeof u==="string"&&/^p[a-z0-9]{6,12}$/.test(u);
-const name=n=>(typeof n==="string"?n.replace(/\p{C}/gu,"").trim().slice(0,16):"")||"Player";
+const name=n=>(typeof n==="string"?n.replace(/\p{C}/gu,"").trim().slice(0,16):"")||tr("guest");
 // Shared game state. Every page carries a copy in its presence and adopts the one with the highest v, so no host is needed.
 // t the question (empty while the group picks one), q counts questions, h past rounds as [points, names in line], f phase: 0 answer, 1 place, 2 first player's last move, 3 revealed, 4 game over
 // n rounds chosen by hand (0 = automatic), m rounds of the running game (0 until it starts)
@@ -190,7 +208,7 @@ const key=()=>G.s+"."+G.q;
 const answered=()=>mine&&mine.k===key();
 const myName=()=>name(nick||$("nick").placeholder);
 function push(){
-  try{sessionStorage.setItem("ffl",JSON.stringify({G,me,mine,sug,here}));localStorage.setItem("ffl-me",JSON.stringify({look,nick}))}catch{}
+  try{sessionStorage.setItem("ffl",JSON.stringify({G,me,mine,sug,here}));localStorage.setItem("ffl-me",JSON.stringify({look,nick,lang}))}catch{}
   if(room)room.presence({u:me,n:myName(),c:look,k:answered()?mine.k:null,s:sug||null,z:document.hidden?1:null,d:d!==null&&myTurn()?{v:G.v,i:d}:null,g:synced?G:null}).catch(()=>{})}
 function crew(){
   const m=new Map();
@@ -237,7 +255,7 @@ function sprite(c,mood,sign){
   const b=BODY[c%3],ink="#23150d",y=mood==="no"?50:45;
   return`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${b}" fill="${COL[c%7]}" stroke="#fffdf7" stroke-width="${mood==="tag"?5:0}"/>${mood==="z"?`<path d="M29 48q7 6 14 0M57 48q7 6 14 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`:`<circle cx="36" cy="46" r="11" fill="#fff"/><circle cx="64" cy="46" r="11" fill="#fff"/><circle cx="38" cy="${y}" r="5.5" fill="${ink}"/><circle cx="62" cy="${y}" r="5.5" fill="${ink}"/>`}<path d="M36 65h28q-2 14-14 14T36 65Z" fill="${ink}"/>${sign?`<path d="M91 92V48" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><circle cx="91" cy="38" r="17" fill="#00786c" stroke="${ink}" stroke-width="3"/><path d="M83 38l6 6 10-12" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}</svg>`}
 const put=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},txt=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
-const calm=matchMedia("(prefers-reduced-motion:reduce)"),fmt=n=>n.toLocaleString("en-GB",{maximumFractionDigits:2});
+const calm=matchMedia("(prefers-reduced-motion:reduce)"),fmt=n=>n.toLocaleString(lang,{maximumFractionDigits:2});
 const tags=new Map(),els=new Map();
 function board(c){
   const u=turn(),show=G.f>0&&G.f<4;$("board").hidden=!show;
@@ -252,8 +270,8 @@ function board(c){
       if(!e){e=document.createElement("div");tags.set(id,e);$("board").append(e);
         if(id===me)e.addEventListener("pointerdown",grab),e.addEventListener("keydown",x=>{if(x.key==="ArrowUp"||x.key==="ArrowDown"){x.preventDefault();nudge(x.key==="ArrowUp"?-1:1)}})}
       e.className="tag "+cls+(drag&&id===me?" drag":"");e.style.order=o;e.style.background=COL[p.c%7];e.style.color=p.c%7===4?"#23150d":"";
-      if(id===me&&myTurn()){e.tabIndex=0;e.setAttribute("aria-label","Your name. Use the arrow keys to move it")}else{e.removeAttribute("tabindex");e.removeAttribute("aria-label")}
-      put(e,sprite(p.c,"tag")+`<span>${esc(p.n)}${id===me?" (you)":""}</span><b>${G.f===3&&at<shown?fmt(p.a):id===me&&answered()?fmt(mine.a):"?"}</b>`)};
+      if(id===me&&myTurn()){e.tabIndex=0;e.setAttribute("aria-label",tr("dragLabel"))}else{e.removeAttribute("tabindex");e.removeAttribute("aria-label")}
+      put(e,sprite(p.c,"tag")+`<span>${esc(p.n)}${id===me?" "+esc(tr("youTag")):""}</span><b>${G.f===3&&at<shown?fmt(p.a):id===me&&answered()?fmt(mine.a):"?"}</b>`)};
     others.forEach((id,i)=>row(id,2*i+2,good&&!good.has(id)?"wrong":"",others.length-1-i));
     if(u&&(u===me||at!==null))row(u,at===null?950:2*at+1,(u===me?"mine":"ghost")+(at===null?" tray":""))}
   for(const[k,e]of tags)if(!seen.has(k)){e.remove();tags.delete(k)}
@@ -273,30 +291,31 @@ for(const t of["pointerup","pointercancel"])addEventListener(t,x=>{if(drag&&x.po
 function nudge(by){if(!myTurn())return;const n=rest().length;d=d===null?(by<0?n:n):Math.max(0,Math.min(n,d+by));push();render()}
 function render(){
   const c=crew(),N=total(c),u=turn(),f=G.f,pick=f===0&&!G.t,done=f===3&&!open()?G.h.slice(0,-1):G.h,pts=done.reduce((n,x)=>n+x[0],0),max=done.reduce((n,x)=>n+x[1],0),who=u&&u!==me?(c.find(p=>p.u===u)?.n||G.P[u].n):"";
-  txt("round",f===4?"Game over":`Round ${Math.min(N,G.h.length+(f===3?0:1))} of ${N}`);txt("score",`Team score: ${pts}`);
+  txt("round",f===4?tr("gameOver"):tr("round",{i:Math.min(N,G.h.length+(f===3?0:1)),total:N}));txt("score",tr("score",{points:pts}));
   put($("dots"),Array.from({length:N},(_,i)=>{const x=done[i];return x?`<i style="background:linear-gradient(90deg,var(--good) ${x[1]?100*x[0]/x[1]:0}%,var(--bad) 0)"></i>`:`<i class="${i===done.length&&f<4?"now":""}"></i>`}).join(""));
-  txt("q",f===4?`${pts} of ${max} names in the right place`:pick?"What do you want to know about each other?":G.t);
-  $("ask").hidden=$("ideas").hidden=$("len").hidden=!pick;txt("suggest",sug?"Change":"Suggest");
-  txt("many",`${N} ${N===1?"round":"rounds"}`);$("less").disabled=N<=G.h.length+1;$("more").disabled=N>=TOP;
-  $("auto").hidden=!G.n||G.h.length>0;txt("how",G.n||G.h.length?"":c.length>1?`Automatic for ${c.length} players`:"Adapts to the number of players");
+  txt("q",f===4?tr("finalScore",{points:pts,max}):pick?tr("askTitle"):G.t);
+  $("ask").hidden=$("ideas").hidden=$("len").hidden=!pick;txt("suggest",tr(sug?"change":"suggest"));
+  txt("many",tr("rounds",{n:N}));$("less").disabled=N<=G.h.length+1;$("more").disabled=N>=TOP;
+  $("auto").hidden=!G.n||G.h.length>0;txt("how",G.n||G.h.length?"":c.length>1?tr("roundsAutoFor",{n:c.length}):tr("roundsAdapt"));
   const ideas=pick?c.filter(p=>p.s):[];
-  put($("ideas"),ideas.map(p=>`<button type="button" data-u="${p.u}">${esc(p.s)}<small>${p.me?"Your suggestion":"From "+esc(p.n)}. Tap to play it</small></button>`).join(""));
-  $("form").hidden=f!==0||pick;txt("lock",answered()?"Change":"Lock in");
+  put($("ideas"),ideas.map(p=>`<button type="button" data-u="${p.u}">${esc(p.s)}<small>${esc(p.me?tr("ideaMine"):tr("ideaFrom",{name:p.n}))}</small></button>`).join(""));
+  $("form").hidden=f!==0||pick;txt("lock",tr(answered()?"change":"answerLock"));
   const ready=c.filter(p=>p.ok).length,wait=c.filter(p=>!p.ok&&!p.z).length,inIt=!!G.P[me],pl=c.find(p=>p.u===u);
   let m="";
-  if(pick)m=ideas.length?"Tap a question to play it, or suggest another.":"Write a question that everyone can answer with a number about themselves.";
-  else if(f===0)m=!answered()?(ready?`${ready} of ${c.length} have answered. Yours stays secret until the reveal.`:"Answer for yourself with a number. It stays secret until the reveal."):c.length<2?`Locked in: ${fmt(mine.a)}. You need at least one more player.`:wait?`Locked in: ${fmt(mine.a)}. Waiting for ${wait} more.`:"Everyone has answered. Ready to line up?";
-  else if(f===1)m=u===me?(G.l.length?"Your turn. Drag your name to where you think you belong.":"You go first, so your name starts the line."):`${who} is ${G.l.length?"finding a spot":"starting the line"}.`+(inIt?"":" You can join in the next round.");
-  else if(f===2)m=u===me?"You went first, so you may move your name one last time.":`${who} went first and may move one last time.`;
-  else if(f===3){const[x,n]=G.h[G.h.length-1]||[0,0];m=G.l.length<2?"Not enough players finished this round.":!open()?"Revealing from the bottom up…":x===n?`Perfect order. ${n} points for the team!`:`${x} of ${n} in the right place, so ${x} ${x===1?"point":"points"}. The names set to the side broke the order.`}
-  else {const luck=G.h.reduce((n,x)=>n+LUCK[x[1]],0),k=(pts-luck)/(max-luck||1);
-    m=!max?"No round was finished.":`${Math.round(100*pts/max)}%. `+(pts===max?"A flawless game.":k>=.6?"You know each other very well.":k>=.25?"You know each other fairly well, with a few surprises.":k>=.05?"A little better than guessing.":"About as good as guessing. Plenty left to learn about each other.")}
+  if(pick)m=tr(ideas.length?"hintPick":"hintWrite");
+  else if(f===0){const answer=answered()?fmt(mine.a):"";
+    m=!answer?tr(ready?"hintAnswered":"hintAnswer",{ready,all:c.length}):c.length<2?tr("lockedAlone",{answer}):wait?tr("lockedWait",{answer,n:wait}):tr("allAnswered")}
+  else if(f===1)m=(u===me?tr(G.l.length?"turnMine":"turnFirst"):tr(G.l.length?"turnOther":"turnFirstOther",{name:who}))+(inIt?"":" "+tr("joinNext"));
+  else if(f===2)m=u===me?tr("lastMine"):tr("lastOther",{name:who});
+  else if(f===3){const[x,all]=G.h[G.h.length-1]||[0,0];m=G.l.length<2?tr("tooFew"):!open()?tr("revealing"):x===all?tr("perfect",{n:x}):tr("partly",{n:x,all})}
+  else{const luck=G.h.reduce((n,x)=>n+LUCK[x[1]],0),k=(pts-luck)/(max-luck||1),percent=Math.round(100*pts/max);
+    m=!max?tr("ratingNone"):tr(pts===max?"ratingFlawless":k>=.6?"ratingGreat":k>=.25?"ratingGood":k>=.05?"ratingLow":"ratingLuck",{percent})}
   txt("say",m);
   const can=f===0?answered()&&ready>1:f>2||u===me&&d!==null;
   $("go").hidden=pick||f===3&&!open()||(f===0?c.length<2||!answered():(f===1||f===2)&&u!==me);$("go").disabled=!can;
-  txt("go",f===0?(wait?"Start without the rest":"Start the line-up"):f===1?(G.l.length?"Place my name here":"Start the line"):f===2?(d===G.l.indexOf(me)?"Stay here and reveal":"Move here and reveal"):f===3?(G.h.length>=N?"See the result":"Next round"):"New game");
+  txt("go",f===0?(tr(wait?"startWithout":"start")):f===1?(tr(G.l.length?"place":"placeFirst")):f===2?tr(d===G.l.indexOf(me)?"stay":"move"):f===3?(G.h.length>=N?tr("seeResult"):tr("nextRound")):tr("newGame"));
   $("up").hidden=$("down").hidden=!(u===me&&rest().length);$("up").disabled=d===0;$("down").disabled=d===rest().length;
-  $("skip").hidden=!(u&&u!==me&&synced&&(!pl||pl.z));txt("skip",who?`${who} is away. Skip`:"");
+  $("skip").hidden=!(u&&u!==me&&synced&&(!pl||pl.z));txt("skip",who?tr("skip",{name:who}):"");
   $("swap").hidden=f!==0||pick;
   board(c);
   $("foot").hidden=f>0&&f<4;
@@ -304,36 +323,69 @@ function render(){
   for(const p of c.slice(0,24)){seen.add(p.u);let e=els.get(p.u);
     if(!e){e=document.createElement("button");e.type="button";els.set(p.u,e);if(p.me)e.onclick=()=>{look=(look+1)%21;push();render()};else e.disabled=true;$("crew").append(e)}
     const ok=f===0&&p.ok;e.className=(p.me?"me ":"")+(p.z?"zz ":"")+(ok?"in":"");
-    put(e,sprite(p.c,p.z?"z":"",ok)+`<strong>${esc(p.n)}</strong><small>${[p.me?"You":"",p.z?"Away":f===0&&!pick?(p.ok?"Ready":"Thinking"):""].filter(Boolean).join(", ")}</small>`)}
+    put(e,sprite(p.c,p.z?"z":"",ok)+`<strong>${esc(p.n)}</strong><small>${[p.me?tr("you"):"",p.z?tr("away"):f===0&&!pick?tr(p.ok?"ready":"thinking"):""].filter(Boolean).join(", ")}</small>`)}
   for(const[k,e]of els)if(!seen.has(k)){e.remove();els.delete(k)}
-  if(room)txt("live",!online?(trouble>1?"Can't connect yet. Still trying. A strict company network or VPN can block this.":"Connecting…"):c.length>1?`${c.length} players here`:"Only you so far. Send the invite link to the others.")}
+  bar();
+  txt("live",noRoom?tr(noRoom):!room||!online?tr(trouble>1?"stillTrying":"connecting"):c.length>1?tr("playersHere",{n:c.length}):tr(locked()?"aloneLocked":"aloneInvite"))}
 function hear(){
   let best=null;
   for(const p of peers){if(p.sameTab||p.kind!=="viewer")continue;const g=clean(p.presence?.g);if(g&&(!best||newer(g,best)>0))best=g}
   if(best&&(!synced||newer(best,G)>0)){synced=true;set(best);push()}
   render()}
+// The room code lives in the address, after the #. No code means a new room.
+// "lock-" marks a room with a password. The password is never sent: room id = PBKDF2(password, code),
+// so the link alone is not enough to work out which room to connect to.
+const newCode=()=>{const A="abcdefghjkmnpqrstuvwxyz23456789";return[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%A.length]).join("")};
+const store=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}return null};
+async function derive(code,pass){
+  const e=new TextEncoder(),k=await crypto.subtle.importKey("raw",e.encode(pass),"PBKDF2",false,["deriveBits"]);
+  const x=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:e.encode("funfacts:"+code),iterations:300000},k,192);
+  return[...new Uint8Array(x)].map(n=>n.toString(16).padStart(2,"0")).join("")}
+let code="",gate="",copied="invite";
+const locked=()=>code.startsWith("lock-");
+function bar(){
+  txt("invite",tr(copied));
+  $("pw").hidden=!!gate||!room||!online||crew().length>1;txt("pw",tr(locked()?"passwordOther":"passwordSet"));
+  $("gate").hidden=!gate;document.body.classList.toggle("locked",gate==="join");
+  txt("gatel",tr(gate==="set"?"passwordChoose":"passwordNeeded"));txt("enter",tr(gate==="set"?"passwordProtect":"passwordJoin"))}
 function connect(){
-  $("nick").placeholder="Player "+(10+parseInt(me.slice(-4),36)%90);
-  // The room code lives in the address, after the #. No code means a new room.
-  let code=location.hash.slice(1).toLowerCase();
-  if(!/^[a-z0-9]{4,20}$/.test(code)){const A="abcdefghjkmnpqrstuvwxyz23456789";code=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%A.length]).join("");history.replaceState(null,"","#"+code)}
+  $("nick").placeholder=tr("guest")+" "+(10+parseInt(me.slice(-4),36)%90);
+  code=location.hash.slice(1).toLowerCase();
+  if(!/^(lock-)?[a-z0-9]{4,20}$/.test(code)){code=newCode();history.replaceState(null,"","#"+code)}
   if(here&&here!==code){G=fresh();mine=null;sug=""}here=code;
   addEventListener("hashchange",()=>{if(location.hash.slice(1).toLowerCase()!==code)location.reload()});
-  $("invite").onclick=()=>{const u=location.href;navigator.clipboard?navigator.clipboard.writeText(u).then(()=>said("Copied"),()=>said("Copy the address from the address bar")):said("Copy the address from the address bar")};
-  const said=t=>{txt("invite",t);setTimeout(()=>txt("invite","Copy invite link"),2500)};
-  if(!window.Peer||!window.RTCPeerConnection){txt("live","This browser can't connect to other players.");return}
-  room=makeRoom(code);push();let t=0;
+  const said=k=>{copied=k;render();setTimeout(()=>{copied="invite";render()},2500)};
+  $("invite").onclick=()=>navigator.clipboard?navigator.clipboard.writeText(location.href).then(()=>said("inviteCopied"),()=>said("inviteManual")):said("inviteManual");
+  $("pw").onclick=()=>{if(locked()){store("ffl-key-"+code,null);location.reload()}else{gate="set";render();$("pass").focus()}};
+  $("gate").onsubmit=async e=>{e.preventDefault();
+    const p=$("pass").value.normalize("NFKC").trim().toLowerCase();
+    if(!p){if(gate==="set")gate="";render();return}
+    $("enter").disabled=true;const c=gate==="set"?"lock-"+newCode():code,id=await derive(c,p);
+    store("ffl-key-"+c,id);$("pass").value="";$("enter").disabled=false;
+    if(gate==="set"){location.hash=c;return} // hashchange reloads into the protected room
+    gate="";enter(id)};
+  if(!locked())return enter(code);
+  const id=store("ffl-key-"+code);if(id)return enter(id);
+  gate="join";render();$("pass").focus()}
+function enter(id){
+  if(!window.Peer||!window.RTCPeerConnection){noRoom="noConnection";render();return}
+  room=makeRoom(id);push();let t=0;
   room.trouble=n=>{trouble=n;render()};
   room.onConnection(o=>{online=o;if(o)trouble=0;render();if(o&&!synced&&!t)t=setTimeout(()=>{if(!synced){synced=true;push();render()}},2500)});
   room.onPeers(({peers:p})=>{peers=p;hear()})}
-function start(h){
+async function start(h){
+  try{TEXT=await(await fetch("translations.json")).json()}catch{}
+  if(!first()){txt("live","translations.json konnte nicht geladen werden. Bitte lade die Seite neu.");return}
+  lang=first();
+  $("lang").replaceChildren(...Object.entries(TEXT).map(([k,d])=>new Option(d._name||k,k)));
   let s=h?.G?h:null;
   try{s=s||JSON.parse(sessionStorage.getItem("ffl"))}catch{}
-  try{const m=JSON.parse(localStorage.getItem("ffl-me"));if(m){if(int(m.look,20))look=m.look;nick=String(m.nick||"").slice(0,16)}}catch{}
+  try{const m=JSON.parse(localStorage.getItem("ffl-me"));if(m){if(int(m.look,20))look=m.look;nick=String(m.nick||"").slice(0,16);if(Object.hasOwn(TEXT,m.lang))lang=m.lang}}catch{}
   if(s){if(isId(s.me))me=s.me;here=String(s.here||"");if(s.mine&&Number.isFinite(s.mine.a))mine=s.mine;const g=clean(s.G);if(g){G=fresh();set(g)}sug=ask(s.sug);if(s.draft)$("num").value=s.draft;if(s.idea)$("idea").value=s.idea}
-  $("nick").value=nick;
+  $("nick").value=nick;$("nick").placeholder=tr("guest");words();
+  $("lang").onchange=e=>{lang=e.target.value;words();push();render()};
   $("form").onsubmit=e=>{e.preventDefault();if(G.f!==0)return;const a=parse($("num").value);
-    if(a===null){txt("say","Please enter a number, such as 12 or 7.5.");$("num").focus();return}
+    if(a===null){txt("say",tr("answerInvalid"));$("num").focus();return}
     mine={k:key(),a};$("num").value="";$("num").blur();push();render()};
   $("ask").onsubmit=e=>{e.preventDefault();const t=ask($("idea").value);if(!t){$("idea").focus();return}sug=t;$("idea").value="";push();render()};
   $("ideas").onclick=e=>{const b=e.target.closest("button"),p=b&&crew().find(x=>x.u===b.dataset.u);if(p?.s&&G.f===0&&!G.t)step({t:p.s})};
