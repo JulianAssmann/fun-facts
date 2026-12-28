@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fun facts line-up</title>
+<meta name="description" content="A party game: answer a question about yourself, then line up in the right order together.">
+<style>
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-ext-400-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(fonts/rubik-latin-ext-400-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(fonts/rubik-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Rubik;font-weight:500;font-display:swap;src:url(fonts/rubik-latin-ext-500-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Rubik;font-weight:500;font-display:swap;src:url(fonts/rubik-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Rubik;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-ext-700-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Rubik;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{color-scheme:light dark;--bg:light-dark(#ffc52e,#3a1710);--ink:light-dark(#23150d,#ffeccb);--floor:light-dark(#f2603c,#8f2e18);--card:#fffdf7;--cink:#23150d;--good:#00786c;--bad:#c81e3a;--btn:light-dark(#23150d,#ffc52e);--btnt:light-dark(#fff,#23150d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+h1,.big{font-family:"Lilita One",Rubik,system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:18px max(5vw,16px) 0}
+header h1{font-size:34px}
+header label{display:flex;align-items:center;gap:10px;font-weight:500}
+#nick{width:160px;height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:transparent;font-size:16px}
+#nick::placeholder{color:inherit;opacity:.7}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px max(5vw,16px) 0}#live{margin:0}
+#invite{min-height:44px;padding:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
+<header><h1>Fun facts line-up</h1><label for="nick">Your name <input id="nick" maxlength="16" autocomplete="off" placeholder="Player"></label></header>
+<div id="bar"><p id="live">Connecting…</p><button id="invite" type="button">Copy invite link</button></div>
+<style>
+main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:flex;flex-direction:column;gap:16px;justify-content:center}
+#card{background:var(--card);color:var(--cink);border-radius:22px;padding:20px clamp(18px,5vw,36px) 24px;box-shadow:0 8px 0 #23150d33}
+#top{display:flex;justify-content:space-between;gap:12px;font-weight:500}
+#dots{display:flex;gap:5px;margin-top:10px}
+#dots i{flex:1;height:8px;border-radius:4px;background:#23150d1f}
+#dots .now{background:#23150d}#dots .ok{background:var(--good)}#dots .no{background:var(--bad)}
+#q{font-size:clamp(26px,4.8vw,38px);padding:20px 0 4px;text-wrap:balance;overflow-wrap:anywhere}
+#form{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+#num{width:130px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:26px;font-weight:700;text-align:center}
+#ask{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+#idea{flex:1 1 260px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
+#ideas{display:grid;gap:10px;margin-top:14px}
+#ideas button{display:block;width:100%;text-align:left;min-height:56px;padding:10px 16px;border-radius:16px;background:#ffe394;font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+#ideas button:hover{background:#ffd35c}
+#ideas small{display:block;font-size:14px;font-weight:400}
+#form button,#ask button{min-height:56px;padding:0 24px;border-radius:16px;background:var(--good);color:#fff;font-size:22px}
+#card :focus-visible{outline-color:#23150d}
+#say{margin:0;font-weight:500;text-align:center;font-size:18px;min-height:27px}
+</style>
+<main>
+<section id="card">
+<div id="top"><span id="round"></span><span id="score"></span></div><div id="dots" aria-hidden="true"></div>
+<p id="q" class="big"></p>
+<form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Your question for the group" placeholder="How many mugs do you own?"><button class="big" id="suggest">Suggest</button></form>
+<div id="ideas"></div>
+<form id="form"><input id="num" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Your answer"><button class="big" id="lock">Lock in</button></form>
+</section>
+<p id="say" aria-live="polite"></p>
+<style>
+#board{position:relative;display:flex;flex-direction:column;gap:8px;padding-left:34px;user-select:none;-webkit-user-select:none}
+#board::before{content:"";position:absolute;left:12px;top:30px;bottom:30px;width:6px;border-radius:3px;background:var(--ink)}
+#board p{margin:0 0 0 -34px;font-weight:700;order:-1}#board #least{order:900}
+.tag{position:relative;display:flex;align-items:center;gap:12px;height:58px;padding:0 16px 0 10px;border-radius:16px;color:#fff;box-shadow:0 4px 0 #23150d44;font-size:19px;font-weight:700}
+.tag::before{content:"";position:absolute;left:-26px;width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.tag svg{width:44px;height:44px;flex:none}
+.tag span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag b{font-size:21px;text-align:right}
+.tag.ghost{opacity:.62;outline:3px dashed var(--ink);outline-offset:2px}
+.tag.mine{cursor:grab;touch-action:none;outline:4px solid var(--ink);outline-offset:2px;margin-block:4px}
+.tag.drag{cursor:grabbing;z-index:5;box-shadow:0 14px 22px #23150d66}
+.tag.tray{order:950!important;margin-top:18px}.tag.tray::before{display:none}
+.tag.wrong{margin-left:clamp(16px,8vw,60px);outline:4px solid var(--bad);outline-offset:2px}
+.tag.wrong::before{display:none}
+#acts{display:flex;flex-wrap:wrap;gap:12px}
+#acts button{min-height:56px;border-radius:16px;padding:8px 20px;font-size:22px;background:var(--btn);color:var(--btnt);flex:1 1 auto}
+#acts button:disabled{opacity:.4;cursor:default}
+#acts .alt{background:transparent;color:var(--ink);border:3px solid var(--ink);flex:0 1 auto;font:700 16px Rubik,system-ui,sans-serif}
+</style>
+<div id="board" hidden><p>Most</p><p id="least">Least</p></div>
+<div id="acts"><button id="up" class="alt">Move up</button><button id="down" class="alt">Move down</button><button id="go" class="big"></button><button id="skip" class="alt"></button><button id="swap" class="alt">Different question</button></div>
+</main>
+<style>
+footer{padding:0 16px 20px;background:linear-gradient(transparent 74px,var(--floor) 74px)}
+#crew{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;max-width:1100px;margin:auto}
+#crew button{background:none;padding:0;width:104px;cursor:default}
+#crew .me{cursor:pointer}
+#crew svg{display:block;width:92px;height:100px;margin:auto;overflow:visible}
+#crew .in svg{animation:hop .35s}
+@keyframes hop{50%{transform:translateY(-16px)}}
+#crew .zz svg{opacity:.45}
+#crew strong,#crew small{display:block;line-height:1.25;overflow-wrap:anywhere}#crew small{font-size:14px}
+footer p{text-align:center;margin:12px auto 0;font-size:14px}
+</style>
+<footer id="foot"><div id="crew"></div><p>Tap your creature to change its look.</p></footer>
+<script src="peerjs.min.js"></script>
+<script>
+{
+// Peer-to-peer rooms for GitHub Pages. One player's browser acts as the hub and relays to the rest.
+// If the hub leaves, the others race to claim its id and the game carries on, since every page holds the full state.
+// To use your own signalling server (npm "peer"), set e.g. {host:"peer.example.com",port:443,secure:true,path:"/"}.
+const SIGNAL=window.SIGNAL||{};
+function makeRoom(code){
+  const HUB="funfacts-lineup-"+code,self=Math.random().toString(36).slice(2,12)+Date.now().toString(36);
+  const all=new Map([[self,{p:{},t:Date.now()}]]),links=new Map(); // links: hub only, connection -> {id, seen}
+  const onP=[],onC=[];let peer=null,up=null,hub=false,live=false,seen=0,run=0,due=false,fails=0;
+  const list=()=>[...all].map(([k,v])=>({peer:k,by:null,kind:"viewer",isMe:k===self,sameTab:k===self,guest:false,presence:v.p,updatedAt:v.t}));
+  const fire=()=>{if(!due){due=true;setTimeout(()=>{due=false;onP.forEach(f=>f({peers:list()}))},15)}};
+  const state=o=>{if(o!==live){live=o;onC.forEach(f=>f(o))}};
+  const send=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};
+  const relay=(m,not)=>{for(const c of links.keys())if(c!==not)send(c,m)};
+  const good=m=>m&&typeof m==="object"&&typeof m.id==="string"&&m.id.length<40&&m.p&&typeof m.p==="object"&&JSON.stringify(m.p).length<8000;
+  function learn(id,p){if(id!==self&&(all.has(id)||all.size<40)){all.set(id,{p,t:Date.now()});fire()}}
+  function forget(id){if(id!==self&&all.delete(id))fire()}
+  function again(ms){ // drop everything and find the room again
+    const n=++run,p=peer;peer=up=null;hub=false;links.clear();for(const k of [...all.keys()])if(k!==self)all.delete(k);
+    state(false);fire();try{p?.destroy()}catch{}setTimeout(()=>n===run&&claim(),ms)}
+  function claim(){
+    const n=run,p=peer=new Peer(HUB,{...SIGNAL});
+    p.on("open",()=>{if(n!==run)return;hub=true;fails=0;state(true);fire()});
+    p.on("connection",c=>{
+      c.on("open",()=>{if(n!==run)return;links.set(c,{id:null,seen:Date.now()});for(const[k,v]of all)send(c,{id:k,p:v.p})});
+      c.on("data",m=>{const l=links.get(c);if(!l||n!==run)return;l.seen=Date.now();
+        if(m?.bye)return drop(c);
+        if(!good(m)||m.id===self||(l.id&&l.id!==m.id))return;l.id=m.id;learn(m.id,m.p);relay({id:m.id,p:m.p},c)});
+      c.on("close",()=>n===run&&drop(c));c.on("error",()=>n===run&&drop(c))});
+    p.on("disconnected",()=>{if(n===run&&hub)setTimeout(()=>{if(n===run&&p.disconnected&&!p.destroyed)try{p.reconnect()}catch{again(1000)}},1000)});
+    p.on("error",e=>{if(n!==run)return;
+      if(e.type==="unavailable-id"){if(hub)return again(300);try{p.destroy()}catch{}join();return}
+      if(!hub){fails++;room.trouble?.(fails);again(3000)}})}
+  function drop(c){const l=links.get(c);if(!l)return;links.delete(c);try{c.close()}catch{}
+    if(l.id&&![...links.values()].some(x=>x.id===l.id)){forget(l.id);relay({id:l.id,gone:1})}}
+  function join(){
+    const n=run,p=peer=new Peer({...SIGNAL}),fail=()=>{if(n===run){fails++;room.trouble?.(fails);again(500+Math.random()*1200)}};
+    const wait=setTimeout(()=>{if(!live)fail()},12000);
+    p.on("open",()=>{if(n!==run)return;const c=p.connect(HUB,{reliable:true,serialization:"json"});
+      c.on("open",()=>{if(n!==run)return;clearTimeout(wait);up=c;seen=Date.now();fails=0;send(c,{id:self,p:all.get(self).p});state(true)});
+      c.on("data",m=>{if(n!==run)return;seen=Date.now();if(m?.bye)return again(Math.random()*500);if(m?.gone)return forget(m.id);if(good(m))learn(m.id,m.p)});
+      c.on("close",()=>{if(n===run&&up)again(Math.random()*800)})});
+    p.on("error",()=>{if(!live){clearTimeout(wait);fail()}})}
+  setInterval(()=>{const t=Date.now();
+    if(hub){relay({ping:1});for(const[c,l]of links)if(t-l.seen>14000)drop(c)}
+    else if(up){send(up,{ping:1});if(t-seen>14000)again(Math.random()*800)}},3000);
+  addEventListener("pagehide",()=>{if(hub)relay({bye:1});else send(up,{bye:1})});
+  // Phones freeze pages in the background, so a phone that is the hub hands over at once and rejoins as a normal player.
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&hub&&links.size&&matchMedia("(pointer:coarse)").matches){relay({bye:1});setTimeout(()=>again(2500),60)}});
+  addEventListener("pageshow",e=>{if(e.persisted)again(0)});
+  const room={
+    presence(q){const o={...all.get(self).p,...q};for(const k in o)if(o[k]===null)delete o[k];all.set(self,{p:o,t:Date.now()});
+      const m={id:self,p:o};hub?relay(m):send(up,m);fire();return Promise.resolve()},
+    onPeers(f){onP.push(f);fire()},onConnection(f){onC.push(f);setTimeout(()=>f(live))}};
+  claim();return room}
+const N=8,MAX=12,$=i=>document.getElementById(i);
+const COL=["#d4006f","#1660e8","#7436f0","#00786c","#fff4dc","#b3122e","#5b3a29"];
+const BODY=["M12 96V50a38 38 0 0 1 76 0v46q-10-9-19 0-10-9-19 0-10-9-19 0-9-9-19 0Z","M50 12c30 0 44 34 42 60-1 18-14 24-42 24S9 90 8 72C6 46 20 12 50 12Z","M20 34 14 8l22 14h28L86 8l-6 26c10 14 10 62-6 62H26C10 96 10 48 20 34Z"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const rnd=()=>1+Math.floor(Math.random()*1e9);
+const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
+const isId=u=>typeof u==="string"&&/^p[a-z0-9]{6,12}$/.test(u);
+const name=n=>(typeof n==="string"?n.replace(/\p{C}/gu,"").trim().slice(0,16):"")||"Player";
+// Shared game state. Every page carries a copy in its presence and adopts the one with the highest v, so no host is needed.
+// t the question (empty while the group picks one), q counts questions, h past rounds as [points, names in line], f phase: 0 answer, 1 place, 2 first player's last move, 3 revealed, 4 game over
+// o turn order, i whose turn, l the line from most to least, P players of this round {n name, c look, a answer once placed}
+const fresh=()=>({v:0,s:rnd(),q:0,t:"",h:[],f:0,o:[],i:0,l:[],P:{}});
+let G=fresh(),room=null,synced=false,online=false,peers=[],nick="",look=rnd()%21,me="p"+rnd().toString(36).padStart(7,"0"),mine=null,d=null,drag=null,here="",trouble=0,sug="",shown=99,timer=0;
+const ask=t=>(typeof t==="string"?t.replace(/\p{C}/gu,"").trim().slice(0,120):"");
+function clean(g){ // other pages' state is untrusted: rebuild it or drop it
+  if(!g||!int(g.v,1e7)||!int(g.s,2e9)||!int(g.q,1e6)||typeof g.t!=="string"||!Array.isArray(g.h)||g.h.length>N||!g.h.every(x=>Array.isArray(x)&&int(x[1],MAX)&&int(x[0],x[1]))||!int(g.f,4)||!int(g.i,MAX)||!Array.isArray(g.o)||!Array.isArray(g.l)||g.o.length>MAX||g.l.length>MAX)return null;
+  const P={};for(const u of g.o){const p=isId(u)&&g.P?.[u];if(!p)return null;P[u]={n:name(p.n),c:int(p.c,20)?p.c:0};if(Number.isFinite(p.a))P[u].a=p.a}
+  if(Object.keys(P).length!==g.o.length||new Set(g.l).size!==g.l.length||!g.l.every(u=>P[u]&&"a"in P[u]))return null;
+  if((g.f===1||g.f===2)&&!g.o[g.i])return null;
+  return{v:g.v,s:g.s,q:g.q,t:ask(g.t),h:g.h.map(x=>[x[0],x[1]]),f:g.f,o:[...g.o],i:g.i,l:[...g.l],P}}
+const newer=(a,b)=>a.v-b.v||(JSON.stringify(a)>JSON.stringify(b)?1:JSON.stringify(a)<JSON.stringify(b)?-1:0);
+const key=()=>G.s+"."+G.q;
+const answered=()=>mine&&mine.k===key();
+const myName=()=>name(nick||$("nick").placeholder);
+function push(){
+  try{sessionStorage.setItem("ffl",JSON.stringify({G,me,mine,sug,here}));localStorage.setItem("ffl-me",JSON.stringify({look,nick}))}catch{}
+  if(room)room.presence({u:me,n:myName(),c:look,k:answered()?mine.k:null,s:sug||null,z:document.hidden?1:null,d:d!==null&&myTurn()?{v:G.v,i:d}:null,g:synced?G:null}).catch(()=>{})}
+function crew(){
+  const m=new Map();
+  for(const p of peers){const q=p.presence||{};if(p.kind!=="viewer"||p.sameTab||!isId(q.u)||q.u===me)continue;
+    const o=m.get(q.u);if(!o||p.updatedAt>o.t)m.set(q.u,{u:q.u,n:name(q.n),c:int(q.c,20)?q.c:0,z:!!q.z,ok:!!G.t&&q.k===key(),s:ask(q.s),d:q.d,t:p.updatedAt})}
+  return[{u:me,me:true,n:myName(),c:look,z:false,ok:!!G.t&&!!answered(),s:sug},...[...m.values()].sort((a,b)=>a.u<b.u?-1:1)]}
+const turn=()=>G.f===1||G.f===2?G.o[G.i]:null,myTurn=()=>turn()===me;
+const rest=()=>G.l.filter(u=>u!==turn());
+function set(g){const was=G;G=g;if(was.v!==g.v||was.s!==g.s){d=myTurn()?(G.f===2?G.l.indexOf(me):G.l.length?null:0):null;drag=null}
+  if(G.t&&G.t===sug)sug="";
+  if(G.f===3&&(was.f!==3||was.q!==G.q)&&G.l.length){shown=0;clearInterval(timer);timer=setInterval(()=>{if(++shown>=G.l.length+1)clearInterval(timer);render()},800)}}
+const open=()=>G.f===3&&shown>G.l.length;
+function step(ch){set({...G,...ch,v:G.v+1});push();render()}
+function reveal(l,P,o){step({f:3,l,P,o,i:0,h:[...G.h,l.length>1?[keepers(l,P).size,l.length]:[0,0]]})}
+function begin(){
+  if(G.f!==0||!G.t)return;const c=crew().filter(p=>p.ok).slice(0,MAX);if(c.length<2||!answered())return;
+  const o=c.map(p=>p.u).sort(),k=G.h.length%o.length,P={};c.forEach(p=>P[p.u]={n:p.n,c:p.c});
+  step({f:1,o:[...o.slice(k),...o.slice(0,k)],i:0,l:[],P})}
+function place(){
+  if(!myTurn()||d===null||!answered())return;
+  const l=rest();l.splice(d,0,me);const P={...G.P,[me]:{...G.P[me],a:mine.a}};
+  if(G.f===2)return reveal(l,P,G.o);
+  if(G.i+1<G.o.length)return step({l,P,i:G.i+1});
+  G.o.length>1?step({l,P,f:2,i:0}):reveal(l,P,G.o)}
+function skip(){ // the player whose turn it is has gone
+  const u=turn();if(!u||myTurn())return;
+  if(G.f===2)return reveal(G.l,G.P,G.o);
+  const o=G.o.filter(x=>x!==u),P={...G.P};delete P[u];
+  if(G.i<o.length)return step({o,P});
+  o.length>1?step({o,P,f:2,i:0}):reveal(G.l,P,o)}
+function go(){
+  if(G.f===0)begin();else if(myTurn())place();
+  else if(G.f===3)G.h.length>=N?step({f:4}):step({f:0,q:G.q+1,t:"",o:[],l:[],P:{},i:0});
+  else if(G.f===4)step({f:0,q:G.q+1,t:"",h:[],o:[],l:[],P:{},i:0})}
+function parse(t){
+  t=t.trim().replace(/[\s'’]/g,"");
+  if(/^-?\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,"");
+  t=t.replace(",",".");return/^-?\d+(\.\d+)?$/.test(t)?+t:null}
+function keepers(l,P){ // longest run of names already in the right order; the others are out of place
+  const b=[];l.forEach((u,i)=>{b[i]=[u];for(let j=0;j<i;j++)if(P[l[j]].a>=P[u].a&&b[j].length+1>b[i].length)b[i]=[...b[j],u]});
+  return new Set(b.reduce((x,y)=>y.length>x.length?y:x,[]))}
+function sprite(c,mood,sign){
+  const b=BODY[c%3],ink="#23150d",y=mood==="no"?50:45;
+  return`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${b}" fill="${COL[c%7]}" stroke="#fffdf7" stroke-width="${mood==="tag"?5:0}"/>${mood==="z"?`<path d="M29 48q7 6 14 0M57 48q7 6 14 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`:`<circle cx="36" cy="46" r="11" fill="#fff"/><circle cx="64" cy="46" r="11" fill="#fff"/><circle cx="38" cy="${y}" r="5.5" fill="${ink}"/><circle cx="62" cy="${y}" r="5.5" fill="${ink}"/>`}<path d="M36 65h28q-2 14-14 14T36 65Z" fill="${ink}"/>${sign?`<path d="M91 92V48" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><circle cx="91" cy="38" r="17" fill="#00786c" stroke="${ink}" stroke-width="3"/><path d="M83 38l6 6 10-12" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}</svg>`}
+const put=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},txt=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
+const calm=matchMedia("(prefers-reduced-motion:reduce)"),fmt=n=>n.toLocaleString("en-GB",{maximumFractionDigits:2});
+const tags=new Map(),els=new Map();
+function board(c){
+  const u=turn(),show=G.f>0&&G.f<4;$("board").hidden=!show;
+  const was=new Map([...tags].map(([k,e])=>[k,e.offsetTop])),seen=new Set();
+  if(show){
+    const others=rest(),live=c.find(p=>p.u===u);
+    let at=null;
+    if(u)at=u===me?d:live?.d&&live.d.v===G.v&&int(live.d.i,others.length)?live.d.i:G.f===2?G.l.indexOf(u):null;
+    const good=open()?keepers(G.l,G.P):null;
+    const row=(id,o,cls,at)=>{
+      seen.add(id);let e=tags.get(id);const p=G.P[id];
+      if(!e){e=document.createElement("div");tags.set(id,e);$("board").append(e);
+        if(id===me)e.addEventListener("pointerdown",grab),e.addEventListener("keydown",x=>{if(x.key==="ArrowUp"||x.key==="ArrowDown"){x.preventDefault();nudge(x.key==="ArrowUp"?-1:1)}})}
+      e.className="tag "+cls+(drag&&id===me?" drag":"");e.style.order=o;e.style.background=COL[p.c%7];e.style.color=p.c%7===4?"#23150d":"";
+      if(id===me&&myTurn()){e.tabIndex=0;e.setAttribute("aria-label","Your name. Use the arrow keys to move it")}else{e.removeAttribute("tabindex");e.removeAttribute("aria-label")}
+      put(e,sprite(p.c,"tag")+`<span>${esc(p.n)}${id===me?" (you)":""}</span><b>${G.f===3&&at<shown?fmt(p.a):id===me&&answered()?fmt(mine.a):"?"}</b>`)};
+    others.forEach((id,i)=>row(id,2*i+2,good&&!good.has(id)?"wrong":"",others.length-1-i));
+    if(u&&(u===me||at!==null))row(u,at===null?950:2*at+1,(u===me?"mine":"ghost")+(at===null?" tray":""))}
+  for(const[k,e]of tags)if(!seen.has(k)){e.remove();tags.delete(k)}
+  if(!calm.matches)for(const[k,e]of tags){const y=was.get(k);if(y!==undefined&&y!==e.offsetTop&&!(drag&&k===me))e.animate([{transform:`translateY(${y-e.offsetTop}px)`},{transform:"none"}],{duration:170,easing:"ease-out"})}
+  follow()}
+function follow(){const e=tags.get(me);if(!e)return;
+  e.style.transform=drag?`translateY(${drag.y-$("board").getBoundingClientRect().top-e.offsetTop-e.offsetHeight/2}px) rotate(-1.5deg)`:""}
+function grab(x){if(!myTurn()||x.button>0)return;x.preventDefault();x.currentTarget.focus({preventScroll:true});drag={id:x.pointerId,y:x.clientY};render()}
+addEventListener("pointermove",x=>{
+  if(!drag||x.pointerId!==drag.id)return;drag.y=x.clientY;
+  if(x.clientY<50)scrollBy(0,-10);else if(x.clientY>innerHeight-50)scrollBy(0,10);
+  const y=x.clientY-$("board").getBoundingClientRect().top,r=rest().map(u=>tags.get(u)),last=r[r.length-1];
+  const n=r.filter(e=>e.offsetTop+e.offsetHeight/2<y).length;
+  if(last&&d===null&&y>last.offsetTop+last.offsetHeight+6){follow();return}
+  if(n!==d){d=n;push();render()}else follow()});
+for(const t of["pointerup","pointercancel"])addEventListener(t,x=>{if(drag&&x.pointerId===drag.id){drag=null;render()}});
+function nudge(by){if(!myTurn())return;const n=rest().length;d=d===null?(by<0?n:n):Math.max(0,Math.min(n,d+by));push();render()}
+function render(){
+  const c=crew(),u=turn(),f=G.f,pick=f===0&&!G.t,done=f===3&&!open()?G.h.slice(0,-1):G.h,pts=done.reduce((n,x)=>n+x[0],0),max=done.reduce((n,x)=>n+x[1],0),who=u&&u!==me?(c.find(p=>p.u===u)?.n||G.P[u].n):"";
+  txt("round",f===4?"Game over":`Round ${Math.min(N,G.h.length+(f===3?0:1))} of ${N}`);txt("score",`Team score: ${pts}`);
+  put($("dots"),Array.from({length:N},(_,i)=>{const x=done[i];return x?`<i style="background:linear-gradient(90deg,var(--good) ${x[1]?100*x[0]/x[1]:0}%,var(--bad) 0)"></i>`:`<i class="${i===done.length&&f<4?"now":""}"></i>`}).join(""));
+  txt("q",f===4?`${pts} of ${max} names in the right place`:pick?"What do you want to know about each other?":G.t);
+  $("ask").hidden=$("ideas").hidden=!pick;txt("suggest",sug?"Change":"Suggest");
+  const ideas=pick?c.filter(p=>p.s):[];
+  put($("ideas"),ideas.map(p=>`<button type="button" data-u="${p.u}">${esc(p.s)}<small>${p.me?"Your suggestion":"From "+esc(p.n)}. Tap to play it</small></button>`).join(""));
+  $("form").hidden=f!==0||pick;txt("lock",answered()?"Change":"Lock in");
+  const ready=c.filter(p=>p.ok).length,wait=c.filter(p=>!p.ok&&!p.z).length,inIt=!!G.P[me],pl=c.find(p=>p.u===u);
+  let m="";
+  if(pick)m=ideas.length?"Tap a question to play it, or suggest another.":"Write a question that everyone can answer with a number about themselves.";
+  else if(f===0)m=!answered()?(ready?`${ready} of ${c.length} have answered. Yours stays secret until the reveal.`:"Answer for yourself with a number. It stays secret until the reveal."):c.length<2?`Locked in: ${fmt(mine.a)}. You need at least one more player.`:wait?`Locked in: ${fmt(mine.a)}. Waiting for ${wait} more.`:"Everyone has answered. Ready to line up?";
+  else if(f===1)m=u===me?(G.l.length?"Your turn. Drag your name to where you think you belong.":"You go first, so your name starts the line."):`${who} is ${G.l.length?"finding a spot":"starting the line"}.`+(inIt?"":" You can join in the next round.");
+  else if(f===2)m=u===me?"You went first, so you may move your name one last time.":`${who} went first and may move one last time.`;
+  else if(f===3){const[x,n]=G.h[G.h.length-1]||[0,0];m=G.l.length<2?"Not enough players finished this round.":!open()?"Revealing from the bottom up…":x===n?`Perfect order. ${n} points for the team!`:`${x} of ${n} in the right place, so ${x} ${x===1?"point":"points"}. The names set to the side broke the order.`}
+  else m=pts===max?"A flawless game.":pts>=max*.7?"You know each other rather well.":"Plenty left to learn about each other.";
+  txt("say",m);
+  const can=f===0?answered()&&ready>1:f>2||u===me&&d!==null;
+  $("go").hidden=pick||f===3&&!open()||(f===0?c.length<2||!answered():(f===1||f===2)&&u!==me);$("go").disabled=!can;
+  txt("go",f===0?(wait?"Start without the rest":"Start the line-up"):f===1?(G.l.length?"Place my name here":"Start the line"):f===2?(d===G.l.indexOf(me)?"Stay here and reveal":"Move here and reveal"):f===3?(G.h.length>=N?"See the result":"Next round"):"New game");
+  $("up").hidden=$("down").hidden=!(u===me&&rest().length);$("up").disabled=d===0;$("down").disabled=d===rest().length;
+  $("skip").hidden=!(u&&u!==me&&synced&&(!pl||pl.z));txt("skip",who?`${who} is away. Skip`:"");
+  $("swap").hidden=f!==0||pick;
+  board(c);
+  $("foot").hidden=f>0&&f<4;
+  const seen=new Set();
+  for(const p of c.slice(0,24)){seen.add(p.u);let e=els.get(p.u);
+    if(!e){e=document.createElement("button");e.type="button";els.set(p.u,e);if(p.me)e.onclick=()=>{look=(look+1)%21;push();render()};else e.disabled=true;$("crew").append(e)}
+    const ok=f===0&&p.ok;e.className=(p.me?"me ":"")+(p.z?"zz ":"")+(ok?"in":"");
+    put(e,sprite(p.c,p.z?"z":"",ok)+`<strong>${esc(p.n)}</strong><small>${[p.me?"You":"",p.z?"Away":f===0&&!pick?(p.ok?"Ready":"Thinking"):""].filter(Boolean).join(", ")}</small>`)}
+  for(const[k,e]of els)if(!seen.has(k)){e.remove();els.delete(k)}
+  if(room)txt("live",!online?(trouble>1?"Can't connect yet. Still trying. A strict company network or VPN can block this.":"Connecting…"):c.length>1?`${c.length} players here`:"Only you so far. Send the invite link to the others.")}
+function hear(){
+  let best=null;
+  for(const p of peers){if(p.sameTab||p.kind!=="viewer")continue;const g=clean(p.presence?.g);if(g&&(!best||newer(g,best)>0))best=g}
+  if(best&&(!synced||newer(best,G)>0)){synced=true;set(best);push()}
+  render()}
+function connect(){
+  $("nick").placeholder="Player "+(10+parseInt(me.slice(-4),36)%90);
+  // The room code lives in the address, after the #. No code means a new room.
+  let code=location.hash.slice(1).toLowerCase();
+  if(!/^[a-z0-9]{4,20}$/.test(code)){const A="abcdefghjkmnpqrstuvwxyz23456789";code=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%A.length]).join("");history.replaceState(null,"","#"+code)}
+  if(here&&here!==code){G=fresh();mine=null;sug=""}here=code;
+  addEventListener("hashchange",()=>{if(location.hash.slice(1).toLowerCase()!==code)location.reload()});
+  $("invite").onclick=()=>{const u=location.href;navigator.clipboard?navigator.clipboard.writeText(u).then(()=>said("Copied"),()=>said("Copy the address from the address bar")):said("Copy the address from the address bar")};
+  const said=t=>{txt("invite",t);setTimeout(()=>txt("invite","Copy invite link"),2500)};
+  if(!window.Peer||!window.RTCPeerConnection){txt("live","This browser can't connect to other players.");return}
+  room=makeRoom(code);push();let t=0;
+  room.trouble=n=>{trouble=n;render()};
+  room.onConnection(o=>{online=o;if(o)trouble=0;render();if(o&&!synced&&!t)t=setTimeout(()=>{if(!synced){synced=true;push();render()}},2500)});
+  room.onPeers(({peers:p})=>{peers=p;hear()})}
+function start(h){
+  let s=h?.G?h:null;
+  try{s=s||JSON.parse(sessionStorage.getItem("ffl"))}catch{}
+  try{const m=JSON.parse(localStorage.getItem("ffl-me"));if(m){if(int(m.look,20))look=m.look;nick=String(m.nick||"").slice(0,16)}}catch{}
+  if(s){if(isId(s.me))me=s.me;here=String(s.here||"");if(s.mine&&Number.isFinite(s.mine.a))mine=s.mine;const g=clean(s.G);if(g){G=fresh();set(g)}sug=ask(s.sug);if(s.draft)$("num").value=s.draft;if(s.idea)$("idea").value=s.idea}
+  $("nick").value=nick;
+  $("form").onsubmit=e=>{e.preventDefault();if(G.f!==0)return;const a=parse($("num").value);
+    if(a===null){txt("say","Please enter a number, such as 12 or 7.5.");$("num").focus();return}
+    mine={k:key(),a};$("num").value="";$("num").blur();push();render()};
+  $("ask").onsubmit=e=>{e.preventDefault();const t=ask($("idea").value);if(!t){$("idea").focus();return}sug=t;$("idea").value="";push();render()};
+  $("ideas").onclick=e=>{const b=e.target.closest("button"),p=b&&crew().find(x=>x.u===b.dataset.u);if(p?.s&&G.f===0&&!G.t)step({t:p.s})};
+  $("go").onclick=go;$("skip").onclick=skip;$("up").onclick=()=>nudge(-1);$("down").onclick=()=>nudge(1);
+  $("swap").onclick=()=>{if(G.f===0&&G.t)step({q:G.q+1,t:""})};
+  $("nick").oninput=e=>{nick=e.target.value;push();render()};
+  document.addEventListener("visibilitychange",push);
+  render();connect()}
+start();
+}
+</script></body></html>
