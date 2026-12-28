@@ -19,7 +19,7 @@ All texts are in `translations.json`. The first language in the file is the defa
 - **Add a language:** copy the whole `en` block, give it a new language code such as `fr`, and translate the texts. `_name` is what the language menu shows. No code changes are needed, and missing texts fall back to the default language.
 - **Singular and plural:** keys ending in `.one` and `.other` are picked by number.
 
-The questions themselves are not translated, because your group writes them.
+Your group writes its own questions, so those are not translated. The ready-made suggestions are in the `ideas` list of each language. Add, change or remove entries as you like, up to 120 characters each. Every question must have a number as its answer.
 
 ## Lobby and admin
 

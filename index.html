@@ -64,7 +64,8 @@ main>:first-child{margin-top:auto}main>:nth-last-child(1){margin-bottom:auto}mai
 #form{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
 #num{width:130px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:26px;font-weight:700;text-align:center}
 #ask{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
-#idea{flex:1 1 260px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
+#idea{flex:1 1 260px;min-height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:12px 16px;line-height:1.45;resize:none;overflow:hidden;font-family:inherit;color:inherit;display:block}
+#ask #inspire{flex:1 0 100%;min-height:40px;padding:0;background:none;color:inherit;font:500 16px Rubik,system-ui,sans-serif;text-align:left;text-decoration:underline;text-underline-offset:3px}
 #len{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:18px;padding-top:14px;border-top:1px solid #23150d22}
 #less,#more{width:44px;height:44px;border-radius:50%;background:#23150d14;font-size:24px;font-weight:700;line-height:1}
 #len button:disabled{opacity:.35;cursor:default}#many{min-width:88px;text-align:center}
@@ -78,7 +79,7 @@ main>:first-child{margin-top:auto}main>:nth-last-child(1){margin-bottom:auto}mai
 <section id="card">
 <div id="top"><span id="round"></span><span id="score"></span></div><div id="dots" aria-hidden="true"></div>
 <p id="by" hidden></p><p id="q" class="big"></p>
-<form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Deine Frage an die Gruppe" data-aria="askLabel" placeholder="Wie viele Tassen besitzt du?" data-ph="askExample"><button class="big" id="suggest" data-t="ask">Frage stellen</button></form>
+<form id="ask"><textarea rows="1" id="idea" maxlength="120" autocomplete="off" aria-label="Deine Frage an die Gruppe" data-aria="askLabel" placeholder="Wie viele Tassen besitzt du?" data-ph="askExample"></textarea><button class="big" id="suggest" data-t="ask">Frage stellen</button><button id="inspire" type="button" data-t="inspire">Keine Idee? Frage vorschlagen</button></form>
 <div id="len"><button id="less" type="button" aria-label="Weniger Runden" data-aria="roundsFewer">&minus;</button><strong id="many" aria-live="polite"></strong><button id="more" type="button" aria-label="Mehr Runden" data-aria="roundsMore">+</button><span id="how"></span><button id="auto" type="button" data-t="roundsAuto">Automatisch festlegen</button></div>
 <form id="form"><input id="num" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Deine Antwort" data-aria="answerLabel"><button class="big" id="lock">Festlegen</button></form>
 </section>
@@ -284,6 +285,8 @@ const after=u=>{const l=crew().filter(p=>!p.z&&p.u!==u).map(p=>p.u).sort();retur
 const turn=()=>G.f===1||G.f===2?G.o[G.i]:null,myTurn=()=>turn()===me;
 const rest=()=>G.l.filter(u=>u!==turn());
 function set(g){const was=G;G=g;if(was.v!==g.v||was.s!==g.s){d=myTurn()?(G.f===2?G.l.indexOf(me):G.l.length?null:0):null;drag=null}
+  if(G.t)used.add(G.t);if(was.t!==G.t||was.k!==G.k)requestAnimationFrame(grow);
+  if(was.t!==G.t)txt("inspire",tr("inspire"));
   if(G.f===3&&(was.f!==3||was.q!==G.q)&&G.l.length){shown=0;clearInterval(timer);timer=setInterval(()=>{if(++shown>=G.l.length+1)clearInterval(timer);render()},800)}}
 const open=()=>G.f===3&&shown>G.l.length;
 function step(ch){set({...G,...ch,v:G.v+1});push();render()}
@@ -325,6 +328,14 @@ function setLook(v){look=v;push();render();mirror()}
 const put=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},txt=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
 const calm=matchMedia("(prefers-reduced-motion:reduce)"),fmt=n=>n.toLocaleString(lang,{maximumFractionDigits:2});
 const tags=new Map(),els=new Map();
+const grow=()=>{const e=$("idea");e.style.height="0";e.style.height=e.scrollHeight+6+"px"};
+// Ready-made questions from translations.json, in random order and without ones already asked or shown.
+const used=new Set();
+function inspire(){
+  const list=TEXT[lang].ideas||TEXT[first()].ideas||[];
+  let l=list.filter(x=>!used.has(x));if(!l.length){l=list;used.clear()}
+  const x=l[Math.floor(Math.random()*l.length)];if(!x)return;
+  used.add(x);$("idea").value=ask(x);grow();txt("inspire",tr("inspireMore"))}
 function board(c,f){
   const u=turn(),show=f>0&&f<4;$("board").hidden=!show;
   const was=new Map([...tags].map(([k,e])=>[k,e.offsetTop])),seen=new Set();
@@ -475,6 +486,8 @@ async function start(h){
     if(a===null){txt("say",tr("answerInvalid"));$("num").focus();return}
     mine={k:key(),a};$("num").value="";$("num").blur();push();render()};
   $("ask").onsubmit=e=>{e.preventDefault();const t=ask($("idea").value);if(!t){$("idea").focus();return}if(G.f!==0||G.t||asker()!==me)return;$("idea").value="";step({k:me,t})};
+  $("inspire").onclick=inspire;$("idea").oninput=grow;addEventListener("resize",grow);
+  $("idea").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("ask").requestSubmit()}};
   $("hand").onclick=()=>{if(G.f===0&&!G.t&&asker()===me)step({k:after(me)})};
   const len=by=>{if(!boss())return;const n=by?Math.max(G.h.length+1,Math.min(TOP,total()+by)):0;if(G.f===0&&!G.t)step({n,m:G.h.length?n:0})};
   $("less").onclick=()=>len(-1);$("more").onclick=()=>len(1);$("auto").onclick=()=>len(0);
