@@ -12,7 +12,7 @@
 @font-face{font-family:Rubik;font-weight:500;font-display:swap;src:url(fonts/rubik-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
 @font-face{font-family:Rubik;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-ext-700-normal.woff2);unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Rubik;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-:root{color-scheme:light dark;--bg:light-dark(#ffc52e,#3a1710);--ink:light-dark(#23150d,#ffeccb);--floor:light-dark(#f2603c,#8f2e18);--card:#fffdf7;--cink:#23150d;--good:#00786c;--bad:#c81e3a;--btn:light-dark(#23150d,#ffc52e);--btnt:light-dark(#fff,#23150d)}
+:root{color-scheme:light dark;--side:max(16px,calc(50vw - 344px));--bg:light-dark(#ffc52e,#3a1710);--ink:light-dark(#23150d,#ffeccb);--floor:light-dark(#f2603c,#8f2e18);--card:#fffdf7;--cink:#23150d;--good:#00786c;--bad:#c81e3a;--btn:light-dark(#23150d,#ffc52e);--btnt:light-dark(#fff,#23150d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -23,24 +23,29 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:18px max(5vw,16px) 0}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:18px var(--side) 0}
+header h1{margin-right:auto}
 header h1{font-size:34px}
 header label{display:flex;align-items:center;gap:10px;font-weight:500}
 #nick{width:160px;height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:transparent;font-size:16px}
 @media(max-width:600px){header label{order:3}}
-#lang{height:44px;padding:0 10px;border:2px solid var(--ink);border-radius:22px;background:var(--bg);color:inherit;font:inherit;font-size:16px;font-weight:500;cursor:pointer}
+#lang{appearance:none;-webkit-appearance:none;height:44px;padding:0 38px 0 16px;border:2px solid var(--ink);border-radius:22px;background:linear-gradient(45deg,transparent 50%,var(--ink) 0) right 21px center/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--ink) 0) right 14px center/7px 7px no-repeat,var(--bg);color:inherit;font:500 16px Rubik,system-ui,sans-serif;cursor:pointer}
+#lang option{background:var(--bg);color:var(--ink)}
 #nick::placeholder{color:inherit;opacity:.7}
-#bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px max(5vw,16px) 0}#live{margin:0}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px var(--side) 0}#live{margin:0;flex-basis:100%}
 #invite,#pw{min-height:44px;padding:0;background:none;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px}
-#gate{max-width:560px;margin:16px max(5vw,16px) 0;padding:20px;border-radius:22px;background:var(--card);color:var(--cink)}
-#gate p{margin:0 0 12px}#gate div{display:flex;flex-wrap:wrap;gap:12px}
-#pass{flex:1 1 200px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
-#enter{min-height:56px;padding:0 24px;border-radius:16px;background:var(--good);color:#fff;font-size:22px}
-#gate :focus-visible{outline-color:#23150d}.locked main,.locked footer,.locked #bar{display:none!important}
+#dlg{width:min(460px,calc(100vw - 32px));margin:auto;padding:24px;border:0;border-radius:22px;background:var(--card);color:var(--cink);box-shadow:0 20px 60px #0006}
+#dlg::backdrop{background:#23150da6}
+#dlg h2{font-size:28px;text-wrap:balance}#dlg p{margin:10px 0 0}
+#pass{display:block;width:100%;height:56px;margin:18px 0 14px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
+#dlg div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}
+#dlg button{min-height:52px;padding:0 22px;border-radius:16px;font-size:20px}
+#enter{background:var(--good);color:#fff}#cancel{background:none;border:3px solid #23150d;font:700 16px Rubik,system-ui,sans-serif}
+#dlg :focus-visible{outline-color:#23150d}.locked main,.locked footer,.locked #bar{display:none!important}
 </style>
 <header><h1>Fun Facts</h1><label for="nick"><span data-t="yourName">Dein Name</span> <input id="nick" maxlength="16" autocomplete="off" placeholder="Gast"></label><select id="lang" aria-label="Sprache" data-aria="language"><option>Deutsch</option></select></header>
 <div id="bar"><p id="live">Verbinde…</p><button id="invite" type="button">Einladungslink kopieren</button><button id="pw" type="button" hidden></button></div>
-<form id="gate" hidden><p id="gatel"></p><div><input id="pass" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="gatel"><button class="big" id="enter"></button></div></form>
+<dialog id="dlg" aria-labelledby="gatet"><form id="gate"><h2 id="gatet" class="big"></h2><p id="gatel"></p><input id="pass" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="gatet"><div><button id="cancel" type="button" data-t="cancel">Abbrechen</button><button class="big" id="enter"></button></div></form></dialog>
 <style>
 main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:flex;flex-direction:column;gap:16px;justify-content:center}
 #card{background:var(--card);color:var(--cink);border-radius:22px;padding:20px clamp(18px,5vw,36px) 24px;box-shadow:0 8px 0 #23150d33}
@@ -345,9 +350,11 @@ let code="",gate="",copied="invite";
 const locked=()=>code.startsWith("lock-");
 function bar(){
   txt("invite",tr(copied));
-  $("pw").hidden=!!gate||!room||!online||crew().length>1;txt("pw",tr(locked()?"passwordOther":"passwordSet"));
-  $("gate").hidden=!gate;document.body.classList.toggle("locked",gate==="join");
-  txt("gatel",tr(gate==="set"?"passwordChoose":"passwordNeeded"));txt("enter",tr(gate==="set"?"passwordProtect":"passwordJoin"))}
+  $("pw").hidden=!room||!online||crew().length>1;txt("pw",tr(locked()?"passwordOther":"passwordSet"));
+  const dlg=$("dlg"),set=gate==="set";if(gate&&!dlg.open){dlg.showModal();$("pass").focus()}else if(!gate&&dlg.open)dlg.close();
+  $("gatel").hidden=$("cancel").hidden=!set;txt("gatet",tr(set?"passwordSet":"passwordNeeded"));
+  document.body.classList.toggle("locked",gate==="join");
+  txt("gatel",tr("passwordChoose"));txt("enter",tr(set?"passwordProtect":"passwordJoin"))}
 function connect(){
   $("nick").placeholder=tr("guest")+" "+(10+parseInt(me.slice(-4),36)%90);
   code=location.hash.slice(1).toLowerCase();
@@ -356,17 +363,20 @@ function connect(){
   addEventListener("hashchange",()=>{if(location.hash.slice(1).toLowerCase()!==code)location.reload()});
   const said=k=>{copied=k;render();setTimeout(()=>{copied="invite";render()},2500)};
   $("invite").onclick=()=>navigator.clipboard?navigator.clipboard.writeText(location.href).then(()=>said("inviteCopied"),()=>said("inviteManual")):said("inviteManual");
-  $("pw").onclick=()=>{if(locked()){store("ffl-key-"+code,null);location.reload()}else{gate="set";render();$("pass").focus()}};
+  $("pw").onclick=()=>{if(locked()){store("ffl-key-"+code,null);location.reload()}else{gate="set";render()}};
+  const shut=()=>{if(gate==="set"){gate="";$("pass").value=""}render()}; // the join popup has no way round it, so it reopens
+  $("dlg").onclose=()=>{if(gate)shut()};$("cancel").onclick=shut;
+  $("dlg").onpointerdown=e=>{if(e.target===$("dlg")&&gate==="set"){const r=$("dlg").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shut()}};
   $("gate").onsubmit=async e=>{e.preventDefault();
     const p=$("pass").value.normalize("NFKC").trim().toLowerCase();
-    if(!p){if(gate==="set")gate="";render();return}
+    if(!p){$("pass").focus();return}
     $("enter").disabled=true;const c=gate==="set"?"lock-"+newCode():code,id=await derive(c,p);
     store("ffl-key-"+c,id);$("pass").value="";$("enter").disabled=false;
     if(gate==="set"){location.hash=c;return} // hashchange reloads into the protected room
     gate="";enter(id)};
   if(!locked())return enter(code);
   const id=store("ffl-key-"+code);if(id)return enter(id);
-  gate="join";render();$("pass").focus()}
+  gate="join";render()}
 function enter(id){
   if(!window.Peer||!window.RTCPeerConnection){noRoom="noConnection";render();return}
   room=makeRoom(id);push();let t=0;
