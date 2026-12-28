@@ -15,11 +15,14 @@ export function Card({ view }: { view: View }) {
     <section id="card">
       <div id="top">
         <span id="round">{roundText(view)}</span>
-        <span id="score">{inGame && t("score", { points: view.points })}</span>
+        {/* A new key replays the animation whenever the score changes. */}
+        <span id="score" key={view.points} className={view.points ? "bump" : ""}>
+          {inGame && t("score", { points: view.points })}
+        </span>
       </div>
       {inGame && <Progress view={view} />}
       {hasQuestion && <p id="by">{view.iAsk ? t("questionMine") : t("questionFrom", { name: view.askerName })}</p>}
-      <p id="q" className="big">
+      <p id="q" className="big" key={title(view)}>
         {title(view)}
       </p>
       {phase === "ask" && view.iAsk && <AskForm key={game.questionNo} session={session} />}
@@ -52,16 +55,20 @@ function title(view: View) {
   }
 }
 
-/** One bar per round, filled by the share of names in the right place. */
-function Progress({ view: { rounds, history, phase } }: { view: View }) {
+/** One bar per round: green for names in the right place, red for the others. */
+function Progress({ view: { rounds, results, phase } }: { view: View }) {
+  const playing = phase === "over" ? -1 : results.length - (phase === "reveal" ? 1 : 0);
   return (
     <div id="dots" aria-hidden="true">
       {Array.from({ length: rounds }, (_, i) => {
-        const result = history[i];
-        if (!result) return <i key={i} className={i === history.length && phase !== "over" ? "now" : ""} />;
-        const [scored, size] = result;
-        const share = size ? (100 * scored) / size : 0;
-        return <i key={i} style={{ background: `linear-gradient(90deg, var(--good) ${share}%, var(--bad) 0)` }} />;
+        const { scored, missed, size } = results[i] ?? { scored: 0, missed: 0, size: 1 };
+        const width = (names: number) => ({ width: size ? `${(100 * names) / size}%` : "0" });
+        return (
+          <i key={i} className={i === playing ? "now" : ""}>
+            <b className="good" style={width(scored)} />
+            <b className="bad" style={width(missed)} />
+          </i>
+        );
       })}
     </div>
   );

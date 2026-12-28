@@ -1,0 +1,157 @@
+/* Everything that moves by itself. base.css turns all of it off for people who prefer less motion,
+   so nothing here may be the only sign of something. */
+
+/* ---------- arriving */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+#crew button,
+#late button {
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+#q {
+  animation: slide-in 0.3s ease-out;
+}
+.tag {
+  animation: pop-in 0.25s ease-out;
+}
+
+/* ---------- reveal: the numbers */
+@keyframes flip {
+  from {
+    opacity: 0;
+    transform: perspective(200px) rotateX(-90deg);
+  }
+  60% {
+    transform: perspective(200px) rotateX(20deg);
+  }
+}
+.tag .flip {
+  animation: flip 0.45s ease-out;
+}
+
+/* ---------- reveal: names out of place shake and slide out of the line */
+@keyframes shake {
+  20%,
+  60% {
+    translate: -7px 0;
+  }
+  40%,
+  80% {
+    translate: 7px 0;
+  }
+}
+.tag {
+  transition:
+    margin-left 0.5s 0.35s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.4s 0.35s;
+}
+.tag.wrong {
+  animation: shake 0.4s;
+}
+
+/* ---------- reveal: the others are counted */
+@keyframes count {
+  40% {
+    scale: 1.035;
+  }
+}
+@keyframes tick {
+  from {
+    scale: 0.3;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  25%,
+  60% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -30px;
+  }
+}
+@keyframes bump {
+  from {
+    scale: 1.35;
+    color: var(--good);
+  }
+}
+.tag.right {
+  animation: count 0.35s ease-out;
+}
+.tag.right::before,
+.tag.wrong::before {
+  animation: tick 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.tag .plus {
+  animation: rise 1.1s ease-out forwards;
+}
+#score {
+  transform-origin: right;
+}
+#score.bump {
+  animation: bump 0.4s ease-out;
+}
+#dots b {
+  transition: width 0.4s ease-out;
+}
+
+/* ---------- celebrating */
+@keyframes hop {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+#crew .ready .creature {
+  animation: hop 0.35s;
+}
+#crew .cheer .creature {
+  animation: hop 0.5s 4;
+}
+#crew .cheer:nth-child(even) .creature {
+  animation-delay: 0.25s;
+}
+/* One transform for everything: the build drops `translate` when `transform` is set beside it. */
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: translate(0, -30px) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(40px, 100vh) rotate(720deg);
+  }
+}
+#confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#confetti i {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: fall 2.4s linear;
+}

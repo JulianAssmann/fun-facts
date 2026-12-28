@@ -1,6 +1,6 @@
 import { turnOf } from "../game/state";
 import type { Phase, PlayerId } from "../game/state";
-import { maxPoints, points } from "../game/scoring";
+import { maxPoints } from "../game/scoring";
 import { t } from "../i18n";
 import type { Session } from "../session";
 
@@ -17,7 +17,14 @@ export function describe(session: Session) {
   const turnId = turnOf(game);
   const turnPlayer = players.find((p) => p.id === turnId);
   const synced = session.isSynced;
-  const history = game.phase === "reveal" && !session.revealDone ? game.history.slice(0, -1) : game.history;
+  const reveal = session.reveal;
+  const current = game.history.length - 1;
+  /** Per round: how many names have scored, how many are out of place, and how many there are. */
+  const results = game.history.map(([scored, size], round) =>
+    reveal && round === current
+      ? { scored: reveal.counted.size, missed: reveal.outliers.size, size }
+      : { scored, missed: size - scored, size },
+  );
 
   return {
     session,
@@ -45,9 +52,10 @@ export function describe(session: Session) {
     missingCount: players.filter((p) => !p.answered && !p.away).length,
     activeCount: players.filter((p) => !p.away).length,
 
-    /** Leaves out a round that is still being revealed. */
-    history,
-    points: points(history),
-    maxPoints: maxPoints(history),
+    reveal,
+    results,
+    /** Goes up one by one during the reveal. */
+    points: results.reduce((sum, { scored }) => sum + scored, 0),
+    maxPoints: maxPoints(game.history),
   };
 }

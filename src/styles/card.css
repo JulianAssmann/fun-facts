@@ -17,19 +17,27 @@
   margin-top: 10px;
 }
 #dots i {
+  position: relative;
   flex: 1;
   height: 8px;
+  overflow: hidden;
   border-radius: 4px;
   background: #23150d1f;
 }
-#dots .now {
-  background: #23150d;
+#dots b {
+  position: absolute;
+  inset-block: 0;
 }
-#dots .ok {
+#dots .good {
+  left: 0;
   background: var(--good);
 }
-#dots .no {
+#dots .bad {
+  right: 0;
   background: var(--bad);
+}
+#dots .now {
+  background: #23150d;
 }
 #q {
   font-size: clamp(24px, 4.8vw, 38px);

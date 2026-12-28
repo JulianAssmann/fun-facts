@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Creature } from "../creature/Creature";
 import { colourOf, isPale } from "../creature/look";
-import { inOrder } from "../game/scoring";
 import { restOfLine } from "../game/state";
 import type { PlayerId } from "../game/state";
 import { formatNumber, t } from "../i18n";
@@ -20,7 +19,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
  * screens lose track of a drag when its element is moved.
  */
 export function Board({ view }: { view: View }) {
-  const { session, game, myTurn } = view;
+  const { session, game, myTurn, reveal } = view;
   const board = useRef<HTMLDivElement>(null);
   const tags = useRef(new Map<PlayerId, HTMLElement>());
   const positions = useRef(new Map<PlayerId, number>()); // offsetTop after the last update
@@ -112,7 +111,7 @@ export function Board({ view }: { view: View }) {
     <div id="board" ref={board}>
       <p>{t("most")}</p>
       <p id="least">{t("least")}</p>
-      {lineUp(view, others).map(({ id, order, kind, number }) => {
+      {lineUp(view, others).map(({ id, order, kind, answer }) => {
         const { name = "", look = 0 } = game.entries[id] ?? {};
         const isMe = id === session.me;
         const style: CSSProperties = { order, background: colourOf(look), color: isPale(look) ? "#23150d" : "#fff" };
@@ -135,7 +134,15 @@ export function Board({ view }: { view: View }) {
               {name || t("guest")}
               {isMe && ` ${t("youTag")}`}
             </span>
-            <b>{number}</b>
+            {/* The key makes the number flip over when it is revealed. */}
+            <b key={reveal?.shown.has(id) ? "shown" : "secret"} className={reveal?.shown.has(id) ? "flip" : ""}>
+              {answer === null ? "?" : formatNumber(answer)}
+            </b>
+            {kind === "right" && (
+              <em className="plus" aria-hidden="true">
+                +1
+              </em>
+            )}
           </div>
         );
       })}
@@ -147,17 +154,18 @@ interface Tag {
   id: PlayerId;
   order: number;
   kind: string;
-  number: string;
+  /** The number to show, or null while it is secret. */
+  answer: number | null;
 }
 
 /** All names to draw, sorted by id so that the DOM order never changes. */
-function lineUp({ session, game, turnId, myTurn }: View, others: PlayerId[]): Tag[] {
-  const correct = session.revealDone ? inOrder(game.line, game.entries) : null;
+function lineUp(view: View, others: PlayerId[]): Tag[] {
+  const { session, turnId, myTurn } = view;
   const names = others.map((id, i) => ({
     id,
     order: 2 * i + 2,
-    kind: correct && !correct.has(id) ? "wrong" : "",
-    number: numberFor(session, id, others.length - 1 - i),
+    kind: kindOf(view, id),
+    answer: visibleAnswer(view, id),
   }));
 
   if (turnId) {
@@ -168,20 +176,25 @@ function lineUp({ session, game, turnId, myTurn }: View, others: PlayerId[]): Ta
         id: turnId,
         order: inTray ? TRAY : 2 * position + 1,
         kind: (myTurn ? "mine" : "ghost") + (inTray ? " tray" : ""),
-        number: numberFor(session, turnId),
+        answer: visibleAnswer(view, turnId),
       });
     }
   }
   return names.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** Answers show one by one from the bottom; until then only the player's own. */
-function numberFor(session: Session, id: PlayerId, fromBottom = Infinity) {
-  const { game } = session;
-  const placed = game.entries[id]?.answer;
-  if (game.phase === "reveal" && fromBottom < session.revealed && placed !== undefined) return formatNumber(placed);
-  if (id === session.me && session.answer && session.hasAnswered) return formatNumber(session.answer.value);
-  return "?";
+/** How a name looks during the reveal. */
+function kindOf({ reveal }: View, id: PlayerId) {
+  if (reveal?.outliers.has(id)) return "wrong";
+  if (reveal?.counted.has(id)) return "right";
+  return "";
+}
+
+/** Until the reveal, players only see their own. */
+function visibleAnswer({ session, game, reveal }: View, id: PlayerId): number | null {
+  if (reveal?.shown.has(id)) return game.entries[id]?.answer ?? null;
+  if (id === session.me && session.answer && session.hasAnswered) return session.answer.value;
+  return null;
 }
 
 /** Where another player is holding their name, if known. */

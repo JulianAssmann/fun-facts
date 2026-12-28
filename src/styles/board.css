@@ -86,11 +86,41 @@
 .tag.tray::before {
   display: none;
 }
-.tag.wrong {
-  margin-left: clamp(16px, 8vw, 60px);
-  outline: 4px solid var(--bad);
-  outline-offset: 2px;
+
+/* reveal: a tick for names in the right place, a cross for the others */
+.tag.right::before,
+.tag.wrong::before {
+  left: -32px;
+  width: 28px;
+  height: 28px;
+}
+.tag.right::before {
+  background: var(--good)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l5 5L19 7'/%3E%3C/svg%3E")
+    center/18px no-repeat;
 }
 .tag.wrong::before {
-  display: none;
+  background: var(--bad)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+    center/18px no-repeat;
+}
+.tag.right {
+  outline: 4px solid var(--good);
+  outline-offset: 2px;
+}
+.tag.wrong {
+  margin-left: clamp(30px, 10vw, 76px);
+  outline: 4px solid var(--bad);
+  outline-offset: 2px;
+  opacity: 0.75;
+}
+.tag .plus {
+  position: absolute;
+  right: 64px;
+  color: #fff;
+  background: var(--good);
+  border-radius: 14px;
+  padding: 0 10px;
+  font-style: normal;
+  opacity: 0;
 }

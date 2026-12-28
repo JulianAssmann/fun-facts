@@ -90,3 +90,14 @@ main > * {
     flex: 1 0 auto;
   }
 }
+
+/* Keeps the line in place when the button for the next round appears. */
+#board + #acts {
+  min-height: 56px;
+}
+/* On phones the result takes two lines. */
+@media (max-width: 600px) {
+  main:has(#board) #say {
+    min-height: 3em;
+  }
+}

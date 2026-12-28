@@ -110,7 +110,7 @@ function mainAction(view: View): MainAction | null {
       };
     }
     case "reveal":
-      if (!session.revealDone && game.line.length) return null;
+      if (view.reveal?.stage !== "done") return null;
       return {
         label: t(game.history.length >= game.rounds ? "seeResult" : "nextRound"),
         run: () => session.nextRound(),

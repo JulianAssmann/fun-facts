@@ -32,7 +32,9 @@ export function hint(view: View): string {
     case "reveal": {
       const [scored, size] = game.history.at(-1) ?? [0, 0];
       if (game.line.length < 2) return t("tooFew");
-      if (!session.revealDone) return t("revealing");
+      if (view.reveal?.stage === "numbers") return t("revealing");
+      if (view.reveal?.stage === "outliers") return t("outOfLine", { n: size - scored });
+      if (view.reveal?.stage === "counting") return t("counting");
       return scored === size ? t("perfect", { n: scored }) : t("partly", { n: scored, all: size });
     }
     case "over": {

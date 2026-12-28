@@ -3,6 +3,8 @@
 
 import { randomLook } from "./creature/look";
 import * as moves from "./game/moves";
+import { pauseAfter, revealAt } from "./game/reveal";
+import type { Reveal } from "./game/reveal";
 import {
   MAX_NAME,
   MAX_QUESTION,
@@ -43,7 +45,6 @@ export interface Connection {
 
 /** How long to wait for other players' state before deciding that this room is new. */
 const SETTLE_MS = 2500;
-const REVEAL_STEP_MS = 800;
 
 const newId = (): PlayerId =>
   "p" +
@@ -61,8 +62,6 @@ export class Session {
   answer: { key: string; value: number } | null = null;
   /** Where this player is holding their name in the line, or null. */
   preview: number | null = null;
-  /** During the reveal: how many answers are showing, from the bottom. */
-  revealed = Infinity;
   drafts = { question: "", answer: "" };
   /** Questions already played or suggested, so that suggestions don't repeat. */
   seenQuestions = new Set<string>();
@@ -73,7 +72,8 @@ export class Session {
   #room: Room | null = null;
   #peers: Peer[] = [];
   #synced = false;
-  #revealTimer: ReturnType<typeof setInterval> | undefined;
+  #revealStep = 0;
+  #revealTimer: ReturnType<typeof setTimeout> | undefined;
   #listeners = new Set<() => void>();
   #save: (session: Session) => void;
 
@@ -172,8 +172,9 @@ export class Session {
     return totalRounds(this.game, this.players.length);
   }
 
-  get revealDone() {
-    return this.game.phase === "reveal" && this.revealed > this.game.line.length;
+  /** What the reveal is showing right now, or null outside of it. */
+  get reveal(): Reveal | null {
+    return this.game.phase === "reveal" ? revealAt(this.game, this.#revealStep) : null;
   }
 
   /** Who comes after `id` when players take turns. */
@@ -305,13 +306,18 @@ export class Session {
   }
 
   #startReveal() {
-    this.revealed = 0;
-    clearInterval(this.#revealTimer);
-    this.#revealTimer = setInterval(() => {
-      this.revealed++;
-      if (this.revealed > this.game.line.length) clearInterval(this.#revealTimer);
-      this.#notify();
-    }, REVEAL_STEP_MS);
+    clearTimeout(this.#revealTimer);
+    this.#revealStep = 0;
+    const next = () => {
+      const pause = pauseAfter(this.game, this.#revealStep);
+      if (pause === null || this.game.phase !== "reveal") return;
+      this.#revealTimer = setTimeout(() => {
+        this.#revealStep++;
+        this.#notify();
+        next();
+      }, pause);
+    };
+    next();
   }
 
   /** Tells the others about this player, and saves the session in this tab. */

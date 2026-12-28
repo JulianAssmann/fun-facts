@@ -1,10 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { rating } from "../game/scoring";
 import { currentLanguage, onLanguageChange } from "../i18n";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
 import { Actions, Latecomers } from "./Actions";
 import { Board } from "./Board";
 import { Card } from "./Card";
+import { Confetti } from "./Confetti";
 import { Crew } from "./Crew";
 import { Header, StatusBar } from "./Header";
 import { InviteDialog } from "./InviteDialog";
@@ -12,6 +14,7 @@ import { LookDialog } from "./LookDialog";
 import { PasswordDialog } from "./PasswordDialog";
 import { hint } from "./hint";
 import { describe } from "./view";
+import type { View } from "./view";
 
 interface Props {
   session: Session;
@@ -44,12 +47,19 @@ export function App({ session, access, connect }: Props) {
   );
 }
 
+const isPerfectRound = ({ reveal, results }: View) => {
+  const { scored = 0, size = 0 } = results.at(-1) ?? {};
+  return reveal?.stage === "done" && size > 1 && scored === size;
+};
+const isGreat = ({ game }: View) => ["ratingFlawless", "ratingGreat"].includes(rating(game.history).key);
+
 type DialogName = "invite" | "password" | "look";
 
 function Room({ session, access }: { session: Session; access: RoomAccess | undefined }) {
   const [dialog, setDialog] = useState<DialogName | null>(access?.justProtected ? "invite" : null);
   const close = () => setDialog(null);
   const view = describe(session);
+  const celebrating = isPerfectRound(view) || (view.phase === "over" && isGreat(view));
   const liningUp = view.phase === "place" || view.phase === "adjust" || view.phase === "reveal";
 
   return (
@@ -64,6 +74,7 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
         {liningUp && <Board view={view} />}
         <Actions view={view} />
       </main>
+      {celebrating && <Confetti />}
       {!liningUp && <Crew view={view} onEdit={() => setDialog("look")} />}
       <LookDialog session={session} open={dialog === "look"} onClose={close} />
       {access && (
