@@ -21,6 +21,12 @@ All texts are in `translations.json`. The first language in the file is the defa
 
 The questions themselves are not translated, because your group writes them.
 
+## Lobby and admin
+
+Whoever opens a room is its admin. Everyone gathers in the lobby until the admin starts the game, and then the room is closed. People who arrive later wait for the next game, unless the admin lets them in. Between games everyone is back in the lobby. If the admin leaves, any player can take over.
+
+The lock keeps things orderly, but it isn't a security feature: someone who tampers with the page could get round it. Use a password to keep strangers out.
+
 ## Password (optional)
 
 Press **Einladen**, then **Mit Passwort schützen**, while you are alone in the room, choose a password, then send the others the new link and the password separately. Upper and lower case don't matter.
