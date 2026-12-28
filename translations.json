@@ -98,7 +98,18 @@
     "ready": "Fertig",
     "thinking": "Überlegt",
     "away": "Abwesend",
-    "lookHint": "Tippe auf deine Figur, um sie zu verändern."
+    "lookHint": "Tippe auf deine Figur, um sie zu gestalten.",
+    "lookTitle": "Deine Figur",
+    "lookBody": "Körper",
+    "lookColor": "Farbe",
+    "lookEyes": "Augen",
+    "lookMouth": "Mund",
+    "lookExtra": "Extra",
+    "lookPattern": "Muster",
+    "lookPrev": "{part}: vorherige Variante",
+    "lookNext": "{part}: nächste Variante",
+    "lookRandom": "Zufällig",
+    "lookDone": "Fertig"
   },
   "en": {
     "_name": "English",
@@ -199,6 +210,17 @@
     "ready": "Ready",
     "thinking": "Thinking",
     "away": "Away",
-    "lookHint": "Tap your creature to change its look."
+    "lookHint": "Tap your creature to design it.",
+    "lookTitle": "Your creature",
+    "lookBody": "Body",
+    "lookColor": "Colour",
+    "lookEyes": "Eyes",
+    "lookMouth": "Mouth",
+    "lookExtra": "Extra",
+    "lookPattern": "Pattern",
+    "lookPrev": "{part}: previous option",
+    "lookNext": "{part}: next option",
+    "lookRandom": "Random",
+    "lookDone": "Done"
   }
 }
