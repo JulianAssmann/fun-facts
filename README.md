@@ -7,7 +7,7 @@ A multiplayer party game that runs as a static site. No accounts, no build step,
 1. Create a repository and add all the files in this folder to its root, including `fonts/` and `.nojekyll`.
 2. Open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
 3. Open the address GitHub shows. The page creates a room and adds its code after the `#`.
-4. Press **Einladungslink kopieren** (Copy invite link) and send it to the other players.
+4. Press **Einladen** (Invite), copy the link and send it to the other players.
 
 Each address without a code opens a new room, so several groups can play at once.
 
@@ -23,7 +23,7 @@ The questions themselves are not translated, because your group writes them.
 
 ## Password (optional)
 
-Press **Mit Passwort schützen** while you are alone in the room, choose a password, then send the others the new link and the password separately. Upper and lower case don't matter.
+Press **Einladen**, then **Mit Passwort schützen**, while you are alone in the room, choose a password, then send the others the new link and the password separately. Upper and lower case don't matter.
 
 The password itself is never sent anywhere. The browser combines it with the room code to work out the room's real address, so the link alone is not enough to join. Someone with a wrong password ends up alone in an empty room. Use a phrase rather than a short word, because short ones can be guessed.
 

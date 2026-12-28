@@ -32,19 +32,24 @@ header label{display:flex;align-items:center;gap:10px;font-weight:500}
 #lang{appearance:none;-webkit-appearance:none;height:44px;padding:0 38px 0 16px;border:2px solid var(--ink);border-radius:22px;background:linear-gradient(45deg,transparent 50%,var(--ink) 0) right 21px center/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--ink) 0) right 14px center/7px 7px no-repeat,var(--bg);color:inherit;font:500 16px Rubik,system-ui,sans-serif;cursor:pointer}
 #lang option{background:var(--bg);color:var(--ink)}
 #nick::placeholder{color:inherit;opacity:.7}
-#bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px var(--side) 0}#live{margin:0;flex-basis:100%}
-#invite,#pw{min-height:44px;padding:0;background:none;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px}
-#dlg{width:min(460px,calc(100vw - 32px));margin:auto;padding:24px;border:0;border-radius:22px;background:var(--card);color:var(--cink);box-shadow:0 20px 60px #0006}
-#dlg::backdrop{background:#23150da6}
-#dlg h2{font-size:28px;text-wrap:balance}#dlg p{margin:10px 0 0}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px var(--side) 0}#live{margin:0}
+#invite{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 12px 0 9px;border-radius:18px;background:none;border:2px solid var(--ink);font-size:14px;font-weight:500}
+#invite.small{border-color:transparent;padding:0;width:36px;justify-content:center;opacity:.75}#invite.small:hover{opacity:1}#invite.small span{display:none}
+#invite svg{width:20px;height:20px;flex:none}
+#wrong{min-height:44px;padding:0;background:none;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(460px,calc(100vw - 32px));margin:auto;padding:24px;border:0;border-radius:22px;background:var(--card);color:var(--cink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#23150da6}
+dialog h2{font-size:28px;text-wrap:balance}dialog p{margin:10px 0 0}
+#share div{display:grid;gap:10px;margin-top:18px}#copy{background:var(--good);color:#fff}#pw,#close{font:700 16px Rubik,system-ui,sans-serif}#pw{background:none;border:3px solid #23150d}#close{background:none;text-decoration:underline;text-underline-offset:3px}
 #pass{display:block;width:100%;height:56px;margin:18px 0 14px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
-#dlg div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}
-#dlg button{min-height:52px;padding:0 22px;border-radius:16px;font-size:20px}
+#gate div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}
+dialog button{min-height:52px;padding:0 22px;border-radius:16px;font-size:20px}
 #enter{background:var(--good);color:#fff}#cancel{background:none;border:3px solid #23150d;font:700 16px Rubik,system-ui,sans-serif}
-#dlg :focus-visible{outline-color:#23150d}.locked main,.locked footer,.locked #bar{display:none!important}
+dialog :focus-visible{outline-color:#23150d}.locked main,.locked footer,.locked #bar{display:none!important}
 </style>
 <header><h1>Fun Facts</h1><label for="nick"><span data-t="yourName">Dein Name</span> <input id="nick" maxlength="16" autocomplete="off" placeholder="Gast"></label><select id="lang" aria-label="Sprache" data-aria="language"><option>Deutsch</option></select></header>
-<div id="bar"><p id="live">Verbinde…</p><button id="invite" type="button">Einladungslink kopieren</button><button id="pw" type="button" hidden></button></div>
+<div id="bar"><p id="live">Verbinde…</p><button id="invite" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6"/></svg><span data-t="inviteShort">Einladen</span></button><button id="wrong" type="button" data-t="passwordOther" hidden>Anderes Passwort eingeben</button></div>
+<dialog id="share" aria-labelledby="sharet"><h2 id="sharet" class="big" data-t="inviteTitle">Andere einladen</h2><p id="sharel"></p><div><button id="copy" class="big" type="button"></button><button id="pw" type="button" data-t="passwordSet">Mit Passwort schützen</button><button id="close" type="button" data-t="close">Schließen</button></div></dialog>
 <dialog id="dlg" aria-labelledby="gatet"><form id="gate"><h2 id="gatet" class="big"></h2><p id="gatel"></p><input id="pass" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="gatet"><div><button id="cancel" type="button" data-t="cancel">Abbrechen</button><button class="big" id="enter"></button></div></form></dialog>
 <style>
 main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:flex;flex-direction:column;gap:16px;justify-content:center}
@@ -58,14 +63,11 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 #num{width:130px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:26px;font-weight:700;text-align:center}
 #ask{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
 #idea{flex:1 1 260px;height:56px;border:3px solid #23150d;border-radius:16px;background:#fff;font-size:18px;padding:0 16px}
-#ideas{display:grid;gap:10px;margin-top:14px}
-#ideas button{display:block;width:100%;text-align:left;min-height:56px;padding:10px 16px;border-radius:16px;background:#ffe394;font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-#ideas button:hover{background:#ffd35c}
 #len{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:18px;padding-top:14px;border-top:1px solid #23150d22}
 #less,#more{width:44px;height:44px;border-radius:50%;background:#23150d14;font-size:24px;font-weight:700;line-height:1}
 #len button:disabled{opacity:.35;cursor:default}#many{min-width:88px;text-align:center}
 #auto{min-height:44px;background:none;padding:0;text-decoration:underline;text-underline-offset:3px}
-#ideas small{display:block;font-size:14px;font-weight:400}
+#by{margin:18px 0 -14px;font-weight:500}
 #form button,#ask button{min-height:56px;padding:0 24px;border-radius:16px;background:var(--good);color:#fff;font-size:22px}
 #card :focus-visible{outline-color:#23150d}
 #say{margin:0;font-weight:500;text-align:center;font-size:18px;min-height:27px}
@@ -73,9 +75,8 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 <main>
 <section id="card">
 <div id="top"><span id="round"></span><span id="score"></span></div><div id="dots" aria-hidden="true"></div>
-<p id="q" class="big"></p>
-<form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Deine Frage an die Gruppe" data-aria="askLabel" placeholder="Wie viele Tassen besitzt du?" data-ph="askExample"><button class="big" id="suggest">Vorschlagen</button></form>
-<div id="ideas"></div>
+<p id="by" hidden></p><p id="q" class="big"></p>
+<form id="ask"><input id="idea" maxlength="120" autocomplete="off" aria-label="Deine Frage an die Gruppe" data-aria="askLabel" placeholder="Wie viele Tassen besitzt du?" data-ph="askExample"><button class="big" id="suggest" data-t="ask">Frage stellen</button></form>
 <div id="len"><button id="less" type="button" aria-label="Weniger Runden" data-aria="roundsFewer">&minus;</button><strong id="many" aria-live="polite"></strong><button id="more" type="button" aria-label="Mehr Runden" data-aria="roundsMore">+</button><span id="how"></span><button id="auto" type="button" data-t="roundsAuto">Automatisch festlegen</button></div>
 <form id="form"><input id="num" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Deine Antwort" data-aria="answerLabel"><button class="big" id="lock">Festlegen</button></form>
 </section>
@@ -101,7 +102,7 @@ main{flex:1;width:min(720px,100%);margin:auto;padding:20px 16px 26px;display:fle
 #acts .alt{background:transparent;color:var(--ink);border:3px solid var(--ink);flex:0 1 auto;font:700 16px Rubik,system-ui,sans-serif}
 </style>
 <div id="board" hidden><p data-t="most">Am meisten</p><p id="least" data-t="least">Am wenigsten</p></div>
-<div id="acts"><button id="up" class="alt" data-t="up">Nach oben</button><button id="down" class="alt" data-t="down">Nach unten</button><button id="go" class="big"></button><button id="skip" class="alt"></button><button id="swap" class="alt" data-t="different">Andere Frage</button></div>
+<div id="acts"><button id="up" class="alt" data-t="up">Nach oben</button><button id="down" class="alt" data-t="down">Nach unten</button><button id="go" class="big"></button><button id="skip" class="alt"></button><button id="hand" class="alt" data-t="handOver">Jemand anderes soll fragen</button><button id="swap" class="alt" data-t="different">Andere Frage</button></div>
 </main>
 <style>
 footer{padding:0 16px 20px;background:linear-gradient(transparent 74px,var(--floor) 74px)}
@@ -193,10 +194,11 @@ const isId=u=>typeof u==="string"&&/^p[a-z0-9]{6,12}$/.test(u);
 const name=n=>(typeof n==="string"?n.replace(/\p{C}/gu,"").trim().slice(0,16):"")||tr("guest");
 // Shared game state. Every page carries a copy in its presence and adopts the one with the highest v, so no host is needed.
 // t the question (empty while the group picks one), q counts questions, h past rounds as [points, names in line], f phase: 0 answer, 1 place, 2 first player's last move, 3 revealed, 4 game over
+// k who asks this round and starts the line; it goes round in the order of the player ids
 // n rounds chosen by hand (0 = automatic), m rounds of the running game (0 until it starts)
 // o turn order, i whose turn, l the line from most to least, P players of this round {n name, c look, a answer once placed}
-const fresh=()=>({v:0,s:rnd(),q:0,t:"",h:[],n:0,m:0,f:0,o:[],i:0,l:[],P:{}});
-let G=fresh(),room=null,synced=false,online=false,peers=[],nick="",look=rnd()%21,me="p"+rnd().toString(36).padStart(7,"0"),mine=null,d=null,drag=null,here="",trouble=0,sug="",shown=99,timer=0;
+const fresh=()=>({v:0,s:rnd(),q:0,k:"",t:"",h:[],n:0,m:0,f:0,o:[],i:0,l:[],P:{}});
+let G=fresh(),room=null,synced=false,online=false,peers=[],nick="",look=rnd()%21,me="p"+rnd().toString(36).padStart(7,"0"),mine=null,d=null,drag=null,here="",trouble=0,shown=99,timer=0;
 // Average points a randomly ordered line of 0 to 12 names would score. The final rating counts only what is above this.
 const LUCK=[0, 1, 1.5, 2.0, 2.42, 2.79, 3.14, 3.47, 3.77, 4.06, 4.33, 4.6, 4.85];
 // Automatic length: at least 6 rounds, and everyone goes first equally often.
@@ -207,31 +209,32 @@ function clean(g){ // other pages' state is untrusted: rebuild it or drop it
   const P={};for(const u of g.o){const p=isId(u)&&g.P?.[u];if(!p)return null;P[u]={n:name(p.n),c:int(p.c,20)?p.c:0};if(Number.isFinite(p.a))P[u].a=p.a}
   if(Object.keys(P).length!==g.o.length||new Set(g.l).size!==g.l.length||!g.l.every(u=>P[u]&&"a"in P[u]))return null;
   if((g.f===1||g.f===2)&&!g.o[g.i])return null;
-  return{v:g.v,s:g.s,q:g.q,t:ask(g.t),h:g.h.map(x=>[x[0],x[1]]),n:g.n,m:g.m,f:g.f,o:[...g.o],i:g.i,l:[...g.l],P}}
+  return{v:g.v,s:g.s,q:g.q,k:isId(g.k)?g.k:"",t:ask(g.t),h:g.h.map(x=>[x[0],x[1]]),n:g.n,m:g.m,f:g.f,o:[...g.o],i:g.i,l:[...g.l],P}}
 const newer=(a,b)=>a.v-b.v||(JSON.stringify(a)>JSON.stringify(b)?1:JSON.stringify(a)<JSON.stringify(b)?-1:0);
 const key=()=>G.s+"."+G.q;
 const answered=()=>mine&&mine.k===key();
 const myName=()=>name(nick||$("nick").placeholder);
 function push(){
-  try{sessionStorage.setItem("ffl",JSON.stringify({G,me,mine,sug,here}));localStorage.setItem("ffl-me",JSON.stringify({look,nick,lang}))}catch{}
-  if(room)room.presence({u:me,n:myName(),c:look,k:answered()?mine.k:null,s:sug||null,z:document.hidden?1:null,d:d!==null&&myTurn()?{v:G.v,i:d}:null,g:synced?G:null}).catch(()=>{})}
+  try{sessionStorage.setItem("ffl",JSON.stringify({G,me,mine,here}));localStorage.setItem("ffl-me",JSON.stringify({look,nick,lang}))}catch{}
+  if(room)room.presence({u:me,n:myName(),c:look,k:answered()?mine.k:null,z:document.hidden?1:null,d:d!==null&&myTurn()?{v:G.v,i:d}:null,g:synced?G:null}).catch(()=>{})}
 function crew(){
   const m=new Map();
   for(const p of peers){const q=p.presence||{};if(p.kind!=="viewer"||p.sameTab||!isId(q.u)||q.u===me)continue;
-    const o=m.get(q.u);if(!o||p.updatedAt>o.t)m.set(q.u,{u:q.u,n:name(q.n),c:int(q.c,20)?q.c:0,z:!!q.z,ok:!!G.t&&q.k===key(),s:ask(q.s),d:q.d,t:p.updatedAt})}
-  return[{u:me,me:true,n:myName(),c:look,z:false,ok:!!G.t&&!!answered(),s:sug},...[...m.values()].sort((a,b)=>a.u<b.u?-1:1)]}
+    const o=m.get(q.u);if(!o||p.updatedAt>o.t)m.set(q.u,{u:q.u,n:name(q.n),c:int(q.c,20)?q.c:0,z:!!q.z,ok:!!G.t&&q.k===key(),d:q.d,t:p.updatedAt})}
+  return[{u:me,me:true,n:myName(),c:look,z:false,ok:!!G.t&&!!answered()},...[...m.values()].sort((a,b)=>a.u<b.u?-1:1)]}
 const total=c=>G.m||G.n||auto(Math.min(MAX,(c||crew()).filter(p=>!p.z).length));
+const asker=()=>G.k||me;
+const after=u=>{const l=crew().filter(p=>!p.z&&p.u!==u).map(p=>p.u).sort();return l.find(x=>x>u)||l[0]||u};
 const turn=()=>G.f===1||G.f===2?G.o[G.i]:null,myTurn=()=>turn()===me;
 const rest=()=>G.l.filter(u=>u!==turn());
 function set(g){const was=G;G=g;if(was.v!==g.v||was.s!==g.s){d=myTurn()?(G.f===2?G.l.indexOf(me):G.l.length?null:0):null;drag=null}
-  if(G.t&&G.t===sug)sug="";
   if(G.f===3&&(was.f!==3||was.q!==G.q)&&G.l.length){shown=0;clearInterval(timer);timer=setInterval(()=>{if(++shown>=G.l.length+1)clearInterval(timer);render()},800)}}
 const open=()=>G.f===3&&shown>G.l.length;
 function step(ch){set({...G,...ch,v:G.v+1});push();render()}
 function reveal(l,P,o){step({f:3,l,P,o,i:0,h:[...G.h,l.length>1?[keepers(l,P).size,l.length]:[0,0]]})}
 function begin(){
   if(G.f!==0||!G.t)return;const c=crew().filter(p=>p.ok).slice(0,MAX);if(c.length<2||!answered())return;
-  const o=c.map(p=>p.u).sort(),k=G.h.length%o.length,P={};c.forEach(p=>P[p.u]={n:p.n,c:p.c});
+  const o=c.map(p=>p.u).sort(),k=Math.max(0,o.findIndex(x=>x>=asker())),P={};c.forEach(p=>P[p.u]={n:p.n,c:p.c});
   step({f:1,m:total(),o:[...o.slice(k),...o.slice(0,k)],i:0,l:[],P})}
 function place(){
   if(!myTurn()||d===null||!answered())return;
@@ -240,6 +243,7 @@ function place(){
   if(G.i+1<G.o.length)return step({l,P,i:G.i+1});
   G.o.length>1?step({l,P,f:2,i:0}):reveal(l,P,G.o)}
 function skip(){ // the player whose turn it is has gone
+  if(G.f===0&&!G.t)return step({k:after(asker())});
   const u=turn();if(!u||myTurn())return;
   if(G.f===2)return reveal(G.l,G.P,G.o);
   const o=G.o.filter(x=>x!==u),P={...G.P};delete P[u];
@@ -247,8 +251,8 @@ function skip(){ // the player whose turn it is has gone
   o.length>1?step({o,P,f:2,i:0}):reveal(G.l,P,o)}
 function go(){
   if(G.f===0)begin();else if(myTurn())place();
-  else if(G.f===3)G.h.length>=total()?step({f:4}):step({f:0,q:G.q+1,t:"",o:[],l:[],P:{},i:0});
-  else if(G.f===4)step({f:0,q:G.q+1,t:"",h:[],m:0,o:[],l:[],P:{},i:0})}
+  else if(G.f===3)G.h.length>=total()?step({f:4}):step({f:0,q:G.q+1,k:after(asker()),t:"",o:[],l:[],P:{},i:0});
+  else if(G.f===4)step({f:0,q:G.q+1,k:after(asker()),t:"",h:[],m:0,o:[],l:[],P:{},i:0})}
 function parse(t){
   t=t.trim().replace(/[\s'’]/g,"");
   if(/^-?\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,"");
@@ -298,16 +302,16 @@ function render(){
   const c=crew(),N=total(c),u=turn(),f=G.f,pick=f===0&&!G.t,done=f===3&&!open()?G.h.slice(0,-1):G.h,pts=done.reduce((n,x)=>n+x[0],0),max=done.reduce((n,x)=>n+x[1],0),who=u&&u!==me?(c.find(p=>p.u===u)?.n||G.P[u].n):"";
   txt("round",f===4?tr("gameOver"):tr("round",{i:Math.min(N,G.h.length+(f===3?0:1)),total:N}));txt("score",tr("score",{points:pts}));
   put($("dots"),Array.from({length:N},(_,i)=>{const x=done[i];return x?`<i style="background:linear-gradient(90deg,var(--good) ${x[1]?100*x[0]/x[1]:0}%,var(--bad) 0)"></i>`:`<i class="${i===done.length&&f<4?"now":""}"></i>`}).join(""));
-  txt("q",f===4?tr("finalScore",{points:pts,max}):pick?tr("askTitle"):G.t);
-  $("ask").hidden=$("ideas").hidden=$("len").hidden=!pick;txt("suggest",tr(sug?"change":"suggest"));
+  txt("q",f===4?tr("finalScore",{points:pts,max}):pick?(asker()===me?tr("askTitle"):tr("askOther",{name:c.find(p=>p.u===asker())?.n||tr("guest")})):G.t);
+  const k=asker(),mineQ=k===me,kp=c.find(p=>p.u===k),kn=kp?.n||G.P[k]?.n||tr("guest"),gone=synced&&!mineQ&&(!kp||kp.z),nx=after(k);
+  $("ask").hidden=!pick||!mineQ;$("len").hidden=!pick;$("hand").hidden=!pick||!mineQ||nx===me;
+  $("by").hidden=pick||f===4;txt("by",mineQ?tr("questionMine"):tr("questionFrom",{name:kn}));
   txt("many",tr("rounds",{n:N}));$("less").disabled=N<=G.h.length+1;$("more").disabled=N>=TOP;
   $("auto").hidden=!G.n||G.h.length>0;txt("how",G.n||G.h.length?"":c.length>1?tr("roundsAutoFor",{n:c.length}):tr("roundsAdapt"));
-  const ideas=pick?c.filter(p=>p.s):[];
-  put($("ideas"),ideas.map(p=>`<button type="button" data-u="${p.u}">${esc(p.s)}<small>${esc(p.me?tr("ideaMine"):tr("ideaFrom",{name:p.n}))}</small></button>`).join(""));
   $("form").hidden=f!==0||pick;txt("lock",tr(answered()?"change":"answerLock"));
   const ready=c.filter(p=>p.ok).length,wait=c.filter(p=>!p.ok&&!p.z).length,inIt=!!G.P[me],pl=c.find(p=>p.u===u);
   let m="";
-  if(pick)m=tr(ideas.length?"hintPick":"hintWrite");
+  if(pick)m=mineQ?tr("hintWrite"):gone?tr("hintAway",{name:kn}):nx===me?tr("hintNextMe"):tr("hintNext",{name:c.find(p=>p.u===nx)?.n||tr("guest")});
   else if(f===0){const answer=answered()?fmt(mine.a):"";
     m=!answer?tr(ready?"hintAnswered":"hintAnswer",{ready,all:c.length}):c.length<2?tr("lockedAlone",{answer}):wait?tr("lockedWait",{answer,n:wait}):tr("allAnswered")}
   else if(f===1)m=(u===me?tr(G.l.length?"turnMine":"turnFirst"):tr(G.l.length?"turnOther":"turnFirstOther",{name:who}))+(inIt?"":" "+tr("joinNext"));
@@ -320,18 +324,18 @@ function render(){
   $("go").hidden=pick||f===3&&!open()||(f===0?c.length<2||!answered():(f===1||f===2)&&u!==me);$("go").disabled=!can;
   txt("go",f===0?(tr(wait?"startWithout":"start")):f===1?(tr(G.l.length?"place":"placeFirst")):f===2?tr(d===G.l.indexOf(me)?"stay":"move"):f===3?(G.h.length>=N?tr("seeResult"):tr("nextRound")):tr("newGame"));
   $("up").hidden=$("down").hidden=!(u===me&&rest().length);$("up").disabled=d===0;$("down").disabled=d===rest().length;
-  $("skip").hidden=!(u&&u!==me&&synced&&(!pl||pl.z));txt("skip",who?tr("skip",{name:who}):"");
-  $("swap").hidden=f!==0||pick;
+  $("skip").hidden=!(pick&&gone||u&&u!==me&&synced&&(!pl||pl.z));txt("skip",pick?tr("skip",{name:kn}):who?tr("skip",{name:who}):"");
+  $("swap").hidden=f!==0||pick||!(mineQ||gone);
   board(c);
   $("foot").hidden=f>0&&f<4;
   const seen=new Set();
   for(const p of c.slice(0,24)){seen.add(p.u);let e=els.get(p.u);
     if(!e){e=document.createElement("button");e.type="button";els.set(p.u,e);if(p.me)e.onclick=()=>{look=(look+1)%21;push();render()};else e.disabled=true;$("crew").append(e)}
     const ok=f===0&&p.ok;e.className=(p.me?"me ":"")+(p.z?"zz ":"")+(ok?"in":"");
-    put(e,sprite(p.c,p.z?"z":"",ok)+`<strong>${esc(p.n)}</strong><small>${[p.me?tr("you"):"",p.z?tr("away"):f===0&&!pick?tr(p.ok?"ready":"thinking"):""].filter(Boolean).join(", ")}</small>`)}
+    put(e,sprite(p.c,p.z?"z":"",ok)+`<strong>${esc(p.n)}</strong><small>${[p.me?tr("you"):"",p.z?tr("away"):pick&&p.u===k?tr("asking"):f===0&&!pick?tr(p.ok?"ready":"thinking"):""].filter(Boolean).join(", ")}</small>`)}
   for(const[k,e]of els)if(!seen.has(k)){e.remove();els.delete(k)}
   bar();
-  txt("live",noRoom?tr(noRoom):!room||!online?tr(trouble>1?"stillTrying":"connecting"):c.length>1?tr("playersHere",{n:c.length}):tr(locked()?"aloneLocked":"aloneInvite"))}
+  txt("live",noRoom?tr(noRoom):!room||!online?tr(trouble>1?"stillTrying":"connecting"):c.length>1?tr("playersHere",{n:c.length}):tr(locked()&&!own()?"aloneLocked":"aloneInvite"))}
 function hear(){
   let best=null;
   for(const p of peers){if(p.sameTab||p.kind!=="viewer")continue;const g=clean(p.presence?.g);if(g&&(!best||newer(g,best)>0))best=g}
@@ -347,10 +351,12 @@ async function derive(code,pass){
   const x=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:e.encode("funfacts:"+code),iterations:300000},k,192);
   return[...new Uint8Array(x)].map(n=>n.toString(16).padStart(2,"0")).join("")}
 let code="",gate="",copied="invite";
-const locked=()=>code.startsWith("lock-");
+const locked=()=>code.startsWith("lock-"),own=()=>store("ffl-own")===code;
 function bar(){
-  txt("invite",tr(copied));
-  $("pw").hidden=!room||!online||crew().length>1;txt("pw",tr(locked()?"passwordOther":"passwordSet"));
+  txt("copy",tr(copied));txt("sharel",tr(own()?"inviteTextLocked":"inviteText"));
+  const alone=!!room&&online&&crew().length===1;
+  $("invite").className=crew().length>1?"small":"";$("invite").setAttribute("aria-label",tr("inviteTitle"));$("invite").title=tr("inviteTitle");
+  $("pw").hidden=locked()||!alone;$("wrong").hidden=!(locked()&&alone&&!own());
   const dlg=$("dlg"),set=gate==="set";if(gate&&!dlg.open){dlg.showModal();$("pass").focus()}else if(!gate&&dlg.open)dlg.close();
   $("gatel").hidden=$("cancel").hidden=!set;txt("gatet",tr(set?"passwordSet":"passwordNeeded"));
   document.body.classList.toggle("locked",gate==="join");
@@ -359,20 +365,24 @@ function connect(){
   $("nick").placeholder=tr("guest")+" "+(10+parseInt(me.slice(-4),36)%90);
   code=location.hash.slice(1).toLowerCase();
   if(!/^(lock-)?[a-z0-9]{4,20}$/.test(code)){code=newCode();history.replaceState(null,"","#"+code)}
-  if(here&&here!==code){G=fresh();mine=null;sug=""}here=code;
+  if(here&&here!==code){G=fresh();mine=null}here=code;
   addEventListener("hashchange",()=>{if(location.hash.slice(1).toLowerCase()!==code)location.reload()});
   const said=k=>{copied=k;render();setTimeout(()=>{copied="invite";render()},2500)};
-  $("invite").onclick=()=>navigator.clipboard?navigator.clipboard.writeText(location.href).then(()=>said("inviteCopied"),()=>said("inviteManual")):said("inviteManual");
-  $("pw").onclick=()=>{if(locked()){store("ffl-key-"+code,null);location.reload()}else{gate="set";render()}};
+  $("copy").onclick=()=>navigator.clipboard?navigator.clipboard.writeText(location.href).then(()=>said("inviteCopied"),()=>said("inviteManual")):said("inviteManual");
+  $("invite").onclick=()=>$("share").showModal();$("close").onclick=()=>$("share").close();
+  $("pw").onclick=()=>{$("share").close();gate="set";render()};
+  $("wrong").onclick=()=>{store("ffl-key-"+code,null);location.reload()};
   const shut=()=>{if(gate==="set"){gate="";$("pass").value=""}render()}; // the join popup has no way round it, so it reopens
   $("dlg").onclose=()=>{if(gate)shut()};$("cancel").onclick=shut;
-  $("dlg").onpointerdown=e=>{if(e.target===$("dlg")&&gate==="set"){const r=$("dlg").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shut()}};
+  const outside=(d,e)=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+  $("dlg").onpointerdown=e=>{if(gate==="set"&&outside($("dlg"),e))shut()};
+  $("share").onpointerdown=e=>{if(outside($("share"),e))$("share").close()};
   $("gate").onsubmit=async e=>{e.preventDefault();
     const p=$("pass").value.normalize("NFKC").trim().toLowerCase();
     if(!p){$("pass").focus();return}
     $("enter").disabled=true;const c=gate==="set"?"lock-"+newCode():code,id=await derive(c,p);
     store("ffl-key-"+c,id);$("pass").value="";$("enter").disabled=false;
-    if(gate==="set"){location.hash=c;return} // hashchange reloads into the protected room
+    if(gate==="set"){store("ffl-own",c);store("ffl-share","1");location.hash=c;return} // hashchange reloads into the protected room
     gate="";enter(id)};
   if(!locked())return enter(code);
   const id=store("ffl-key-"+code);if(id)return enter(id);
@@ -380,8 +390,9 @@ function connect(){
 function enter(id){
   if(!window.Peer||!window.RTCPeerConnection){noRoom="noConnection";render();return}
   room=makeRoom(id);push();let t=0;
+  if(store("ffl-share")){store("ffl-share",null);$("share").showModal()} // a new password means a new link to send
   room.trouble=n=>{trouble=n;render()};
-  room.onConnection(o=>{online=o;if(o)trouble=0;render();if(o&&!synced&&!t)t=setTimeout(()=>{if(!synced){synced=true;push();render()}},2500)});
+  room.onConnection(o=>{online=o;if(o)trouble=0;render();if(o&&!synced&&!t)t=setTimeout(()=>{if(!synced){synced=true;if(!G.k)G={...G,k:me};push();render()}},2500)});
   room.onPeers(({peers:p})=>{peers=p;hear()})}
 async function start(h){
   try{TEXT=await(await fetch("translations.json")).json()}catch{}
@@ -391,14 +402,14 @@ async function start(h){
   let s=h?.G?h:null;
   try{s=s||JSON.parse(sessionStorage.getItem("ffl"))}catch{}
   try{const m=JSON.parse(localStorage.getItem("ffl-me"));if(m){if(int(m.look,20))look=m.look;nick=String(m.nick||"").slice(0,16);if(Object.hasOwn(TEXT,m.lang))lang=m.lang}}catch{}
-  if(s){if(isId(s.me))me=s.me;here=String(s.here||"");if(s.mine&&Number.isFinite(s.mine.a))mine=s.mine;const g=clean(s.G);if(g){G=fresh();set(g)}sug=ask(s.sug);if(s.draft)$("num").value=s.draft;if(s.idea)$("idea").value=s.idea}
+  if(s){if(isId(s.me))me=s.me;here=String(s.here||"");if(s.mine&&Number.isFinite(s.mine.a))mine=s.mine;const g=clean(s.G);if(g){G=fresh();set(g)}if(s.draft)$("num").value=s.draft;if(s.idea)$("idea").value=s.idea}
   $("nick").value=nick;$("nick").placeholder=tr("guest");words();
   $("lang").onchange=e=>{lang=e.target.value;words();push();render()};
   $("form").onsubmit=e=>{e.preventDefault();if(G.f!==0)return;const a=parse($("num").value);
     if(a===null){txt("say",tr("answerInvalid"));$("num").focus();return}
     mine={k:key(),a};$("num").value="";$("num").blur();push();render()};
-  $("ask").onsubmit=e=>{e.preventDefault();const t=ask($("idea").value);if(!t){$("idea").focus();return}sug=t;$("idea").value="";push();render()};
-  $("ideas").onclick=e=>{const b=e.target.closest("button"),p=b&&crew().find(x=>x.u===b.dataset.u);if(p?.s&&G.f===0&&!G.t)step({t:p.s})};
+  $("ask").onsubmit=e=>{e.preventDefault();const t=ask($("idea").value);if(!t){$("idea").focus();return}if(G.f!==0||G.t||asker()!==me)return;$("idea").value="";step({k:me,t})};
+  $("hand").onclick=()=>{if(G.f===0&&!G.t&&asker()===me)step({k:after(me)})};
   const len=by=>{const n=by?Math.max(G.h.length+1,Math.min(TOP,total()+by)):0;if(G.f===0&&!G.t)step({n,m:G.h.length?n:0})};
   $("less").onclick=()=>len(-1);$("more").onclick=()=>len(1);$("auto").onclick=()=>len(0);
   $("go").onclick=go;$("skip").onclick=skip;$("up").onclick=()=>nudge(-1);$("down").onclick=()=>nudge(1);
