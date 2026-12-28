@@ -1,0 +1,141 @@
+#card {
+  background: var(--card);
+  color: var(--cink);
+  border-radius: 22px;
+  padding: 20px clamp(18px, 5vw, 36px) 24px;
+  box-shadow: 0 8px 0 #23150d33;
+}
+#top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 500;
+}
+#dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+#dots i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #23150d1f;
+}
+#dots .now {
+  background: #23150d;
+}
+#dots .ok {
+  background: var(--good);
+}
+#dots .no {
+  background: var(--bad);
+}
+#q {
+  font-size: clamp(24px, 4.8vw, 38px);
+  padding: 18px 0 4px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+#num {
+  width: 130px;
+  height: 56px;
+  border: 3px solid #23150d;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+}
+#ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+#idea {
+  flex: 1 1 260px;
+  min-height: 56px;
+  border: 3px solid #23150d;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 18px;
+  padding: 12px 16px;
+  line-height: 1.45;
+  resize: none;
+  overflow: hidden;
+  display: block;
+}
+#inspire {
+  flex: 1 0 100%;
+}
+#len {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #23150d22;
+}
+#less,
+#more {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #23150d14;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+#len button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#many {
+  min-width: 88px;
+  text-align: center;
+}
+#by {
+  margin: 18px 0 -14px;
+  font-weight: 500;
+}
+#lock,
+#suggest {
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 16px;
+  background: var(--good);
+  color: #fff;
+  font-size: 22px;
+}
+#card :focus-visible {
+  outline-color: #23150d;
+}
+#invalid {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--bad);
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  #suggest,
+  #lock {
+    flex: 1 0 auto;
+  }
+}
+@media (max-height: 820px) {
+  #card {
+    padding-block: 16px 18px;
+  }
+  #q {
+    padding-top: 14px;
+  }
+}

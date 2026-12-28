@@ -1,0 +1,211 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import { Creature } from "../creature/Creature";
+import { colourOf, isPale } from "../creature/look";
+import { inOrder } from "../game/scoring";
+import { restOfLine } from "../game/state";
+import type { PlayerId } from "../game/state";
+import { formatNumber, t } from "../i18n";
+import type { Session } from "../session";
+import type { View } from "./view";
+
+/** CSS order of a name that isn't in the line yet: below everything. */
+const TRAY = 950;
+/** Pixels from the edge where dragging starts to scroll. */
+const EDGE = 40;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/**
+ * The line from most to least. Names keep their place in the DOM and move with CSS `order`, because touch
+ * screens lose track of a drag when its element is moved.
+ */
+export function Board({ view }: { view: View }) {
+  const { session, game, myTurn } = view;
+  const board = useRef<HTMLDivElement>(null);
+  const tags = useRef(new Map<PlayerId, HTMLElement>());
+  const positions = useRef(new Map<PlayerId, number>()); // offsetTop after the last update
+  const drag = useRef<{ pointer: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const others = restOfLine(game);
+
+  const stopDragging = () => {
+    drag.current = null;
+    setDragging(false);
+  };
+
+  /** Keeps the dragged name under the pointer. */
+  const follow = () => {
+    const tag = tags.current.get(session.me);
+    if (!tag || !board.current) return;
+    if (!drag.current) {
+      tag.style.transform = "";
+      return;
+    }
+    const offset = drag.current.y - board.current.getBoundingClientRect().top - tag.offsetTop - tag.offsetHeight / 2;
+    tag.style.transform = `translateY(${offset}px) rotate(-1.5deg)`;
+  };
+
+  /** The position in the line at this height, or null while the name is still below it. */
+  const indexAt = (clientY: number) => {
+    const y = clientY - board.current!.getBoundingClientRect().top;
+    const line = others.flatMap((id) => tags.current.get(id) ?? []);
+    const last = line.at(-1);
+    if (session.preview === null && last && y > last.offsetTop + last.offsetHeight + 6) return null;
+    return line.filter((tag) => tag.offsetTop + tag.offsetHeight / 2 < y).length;
+  };
+
+  useEffect(stopDragging, [game.version]);
+
+  // Names slide to their new place.
+  useLayoutEffect(() => {
+    for (const [id, tag] of tags.current) {
+      const before = positions.current.get(id);
+      const isDragged = drag.current !== null && id === session.me;
+      if (before !== undefined && before !== tag.offsetTop && !isDragged && !calm.matches) {
+        const from = { transform: `translateY(${before - tag.offsetTop}px)` };
+        tag.animate([from, { transform: "none" }], { duration: 170, easing: "ease-out" });
+      }
+    }
+    positions.current = new Map([...tags.current].map(([id, tag]) => [id, tag.offsetTop]));
+    follow();
+  });
+
+  // The pointer can leave the name while dragging, so the whole window listens.
+  useEffect(() => {
+    if (!dragging) return;
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== drag.current?.pointer) return;
+      drag.current.y = event.clientY;
+      scrollNearEdge(event.clientY);
+      const index = indexAt(event.clientY);
+      if (index !== null) session.movePreview(index);
+      follow();
+    };
+    const end = (event: PointerEvent) => {
+      if (event.pointerId === drag.current?.pointer) stopDragging();
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+    return () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+    };
+  });
+
+  const grab = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button > 0) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    drag.current = { pointer: event.pointerId, y: event.clientY };
+    setDragging(true);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    movePreviewBy(session, step);
+  };
+
+  return (
+    <div id="board" ref={board}>
+      <p>{t("most")}</p>
+      <p id="least">{t("least")}</p>
+      {lineUp(view, others).map(({ id, order, kind, number }) => {
+        const { name = "", look = 0 } = game.entries[id] ?? {};
+        const isMe = id === session.me;
+        const style: CSSProperties = { order, background: colourOf(look), color: isPale(look) ? "#23150d" : "#fff" };
+        const handles = isMe && myTurn && { tabIndex: 0, "aria-label": t("dragLabel"), onPointerDown: grab, onKeyDown };
+        return (
+          <div
+            key={id}
+            ref={(tag) => {
+              if (tag) tags.current.set(id, tag);
+              return () => {
+                tags.current.delete(id);
+              };
+            }}
+            className={`tag ${kind} ${isMe && dragging ? "drag" : ""}`}
+            style={style}
+            {...handles}
+          >
+            <Creature look={look} outlined />
+            <span className="name">
+              {name || t("guest")}
+              {isMe && ` ${t("youTag")}`}
+            </span>
+            <b>{number}</b>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+interface Tag {
+  id: PlayerId;
+  order: number;
+  kind: string;
+  number: string;
+}
+
+/** All names to draw, sorted by id so that the DOM order never changes. */
+function lineUp({ session, game, turnId, myTurn }: View, others: PlayerId[]): Tag[] {
+  const correct = session.revealDone ? inOrder(game.line, game.entries) : null;
+  const names = others.map((id, i) => ({
+    id,
+    order: 2 * i + 2,
+    kind: correct && !correct.has(id) ? "wrong" : "",
+    number: numberFor(session, id, others.length - 1 - i),
+  }));
+
+  if (turnId) {
+    const position = myTurn ? session.preview : previewOf(session, turnId, others.length);
+    const inTray = position === null;
+    if (myTurn || !inTray) {
+      names.push({
+        id: turnId,
+        order: inTray ? TRAY : 2 * position + 1,
+        kind: (myTurn ? "mine" : "ghost") + (inTray ? " tray" : ""),
+        number: numberFor(session, turnId),
+      });
+    }
+  }
+  return names.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+/** Answers show one by one from the bottom; until then only the player's own. */
+function numberFor(session: Session, id: PlayerId, fromBottom = Infinity) {
+  const { game } = session;
+  const placed = game.entries[id]?.answer;
+  if (game.phase === "reveal" && fromBottom < session.revealed && placed !== undefined) return formatNumber(placed);
+  if (id === session.me && session.answer && session.hasAnswered) return formatNumber(session.answer.value);
+  return "?";
+}
+
+/** Where another player is holding their name, if known. */
+function previewOf(session: Session, id: PlayerId, max: number): number | null {
+  const { game } = session;
+  const preview = session.players.find((p) => p.id === id)?.preview;
+  if (preview?.version === game.version && Number.isInteger(preview.index)) {
+    if (preview.index >= 0 && preview.index <= max) return preview.index;
+  }
+  return game.phase === "adjust" ? game.line.indexOf(id) : null;
+}
+
+/** From below the line, the first step leads to the lowest place. */
+export function movePreviewBy(session: Session, step: number) {
+  const lowest = restOfLine(session.game).length;
+  session.movePreview(session.preview === null ? lowest : session.preview + step);
+}
+
+function scrollNearEdge(y: number) {
+  const area = document.querySelector("main");
+  if (!area) return;
+  const { top, bottom } = area.getBoundingClientRect();
+  const step = y < Math.max(0, top) + EDGE ? -10 : y > Math.min(innerHeight, bottom) - EDGE ? 10 : 0;
+  if (!step) return;
+  area.scrollBy(0, step);
+  scrollBy(0, step); // on very low screens the whole page scrolls
+}

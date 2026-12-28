@@ -1,0 +1,144 @@
+header {
+  flex: none;
+  display: flex;
+  gap: 10px 14px;
+  align-items: center;
+  padding: 14px var(--side) 0;
+}
+header h1 {
+  margin-right: auto;
+  font-size: clamp(23px, 6.4vw, 34px);
+  white-space: nowrap;
+  flex: none;
+}
+header label {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-weight: 500;
+}
+header label svg {
+  display: none;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#nick {
+  width: 160px;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: transparent;
+  font-size: 16px;
+}
+#lang {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 44px;
+  padding: 0 38px 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ink) 0) right 21px center/7px 7px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink) 0) right 14px center/7px 7px no-repeat,
+    var(--bg);
+  color: inherit;
+  font:
+    500 16px Rubik,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#lang option {
+  background: var(--bg);
+  color: var(--ink);
+}
+#nick::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+#bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px var(--side) 0;
+}
+#live {
+  margin: 0;
+}
+#invite {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px 0 9px;
+  border-radius: 18px;
+  background: none;
+  border: 2px solid var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+#invite svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (max-width: 600px) {
+  header {
+    gap: 8px;
+  }
+  header label {
+    position: relative;
+    flex: 0 1 160px;
+  }
+  header label span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  header label svg {
+    display: block;
+    position: absolute;
+    right: 12px;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  #nick {
+    width: 100%;
+    padding-right: 32px;
+  }
+}
+@media (max-width: 440px) {
+  #lang {
+    padding: 0 28px 0 12px;
+    font-size: 14px;
+    background-position:
+      right 15px center,
+      right 8px center,
+      0 0;
+  }
+  #nick {
+    padding-left: 11px;
+  }
+}
+@media (max-width: 350px) {
+  header label svg {
+    display: none;
+  }
+  #nick {
+    padding-right: 8px;
+  }
+}
+@media (max-height: 640px) {
+  header {
+    padding-top: 8px;
+  }
+}

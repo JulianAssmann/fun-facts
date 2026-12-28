@@ -1,22 +1,33 @@
 # Fun facts line-up
 
-A multiplayer party game that runs as a static site. No accounts, no build step, no server of your own.
+A multiplayer party game that runs as a static site. No accounts and no server of your own. Built with React, TypeScript and Vite.
 
-## Put it on GitHub Pages
+## Development
 
-1. Create a repository and add all the files in this folder to its root, including `fonts/` and `.nojekyll`.
-2. Open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
-3. Open the address GitHub shows. The page creates a room and adds its code after the `#`.
-4. Press **Einladen** (Invite), copy the link and send it to the other players.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```sh
+npm install
+npm run dev      # start the game locally and reload on changes
+npm test         # run the tests
+npm run build    # check the types and build the website into dist/
+npm run format   # format the code
+```
+
+## Deployment
+
+In **Settings > Pages**, set the source to **GitHub Actions**. From then on, every push to `main` runs the tests, builds the game and puts it online (see `.github/workflows/deploy.yml`). If a test fails, the live version stays as it is.
+
+To play, open the page. It creates a room and adds its code after the `#`. Press **Einladen** (Invite), copy the link and send it to the other players.
 
 Each address without a code opens a new room, so several groups can play at once.
 
 ## Languages
 
-All texts are in `translations.json`. The first language in the file is the default, currently German, and each player can switch at the top of the page.
+All texts are in `src/i18n/translations.json`. The first language in the file is the default, currently German, and each player can switch at the top of the page.
 
 - **Change a text:** edit it in the file. Keep placeholders such as `{name}` or `{n}`.
-- **Add a language:** copy the whole `en` block, give it a new language code such as `fr`, and translate the texts. `_name` is what the language menu shows. No code changes are needed, and missing texts fall back to the default language.
+- **Add a language:** copy the whole `en` block, give it a new language code such as `fr`, and translate the texts. `_name` is what the language menu shows. No code changes are needed, but the tests make sure that every language has all the texts.
 - **Singular and plural:** keys ending in `.one` and `.other` are picked by number.
 
 Your group writes its own questions, so those are not translated. The ready-made suggestions are in the `ideas` list of each language. Add, change or remove entries as you like, up to 120 characters each. Every question must have a number as its answer.
@@ -37,11 +48,26 @@ The password itself is never sent anywhere. The browser combines it with the roo
 
 Browsers connect to each other with WebRTC, through [PeerJS](https://peerjs.com). One player's browser relays messages to the others. If that player leaves, another takes over and the game carries on. Nothing is stored: the game is gone when the last player closes the page.
 
-- **Introductions:** browsers find each other through PeerJS's free public server. It offers no uptime guarantee. To run your own, install the npm package `peer` and set `SIGNAL` near the top of the script in `index.html`.
+- **Introductions:** browsers find each other through PeerJS's free public server. It offers no uptime guarantee. To run your own, install the npm package `peer` and enter its address in `src/config.ts`.
 - **Networks:** strict company networks and some VPNs block WebRTC. A phone on mobile data is the usual way round.
 - **Privacy:** PeerJS's server, its relay servers and Google's STUN server see players' IP addresses, and players' browsers can see each other's. Without a password, anyone with an invite link can join.
 - **Trust:** answers stay on your device until you place your name. After that they are hidden on screen, but a determined player could find them in the browser's developer tools.
 
-## Licences of included files
+## The code
 
-PeerJS 1.5.4 is MIT licensed. The fonts Lilita One and Rubik are under the SIL Open Font License 1.1.
+| Where            | What                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/game/`      | The rules as pure functions: shared state, moves, scoring. No network, no page.                               |
+| `src/session.ts` | One player's view of a game: who is here, the shared state, this player's own actions.                        |
+| `src/net/`       | Room codes, passwords and the peer-to-peer connection.                                                        |
+| `src/creature/`  | The creatures and their variants.                                                                             |
+| `src/i18n/`      | The texts and how they are looked up.                                                                         |
+| `src/ui/`        | The React components. `App.tsx` puts them together.                                                           |
+| `src/hosts/`     | Entry points: `web.tsx` for this website, `claude.tsx` for the version on claude.ai (`npm run build:claude`). |
+| `src/styles/`    | One style sheet per part of the page.                                                                         |
+
+Every page holds the whole game state with a version number, and all pages adopt the newest. A move in `src/game/moves.ts` returns only what changes. `src/session.ts` applies it and shares the result. State from other pages is checked in `sanitize` before it is used.
+
+## Licences
+
+The build lists the licences of the bundled libraries in `licences.md`. The fonts Lilita One and Rubik are under the SIL Open Font License 1.1, with the full text in `public/licences/`.

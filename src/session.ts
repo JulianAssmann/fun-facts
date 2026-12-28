@@ -1,0 +1,403 @@
+// One player's view of a game: who is here, the shared state, and what this player is doing.
+// The interface reads from it and calls its methods; it knows nothing about how either looks.
+
+import { randomLook } from "./creature/look";
+import * as moves from "./game/moves";
+import {
+  MAX_NAME,
+  MAX_QUESTION,
+  cleanLook,
+  cleanText,
+  compare,
+  isId,
+  isRecord,
+  newGame,
+  questionKey,
+  restOfLine,
+  sanitize,
+  totalRounds,
+  turnOf,
+} from "./game/state";
+import type { Game, PlayerId } from "./game/state";
+import type { TextKey } from "./i18n";
+import type { Peer, Preview, Room } from "./net/room";
+
+/** Someone with the page open. */
+export interface Person {
+  id: PlayerId;
+  isMe: boolean;
+  name: string;
+  look: number;
+  /** Their page is in the background. */
+  away: boolean;
+  answered: boolean;
+  preview: Preview | null;
+}
+
+export interface Connection {
+  online: boolean;
+  attempts: number;
+  /** Set if this page can't connect at all. */
+  error: TextKey | null;
+}
+
+/** How long to wait for other players' state before deciding that this room is new. */
+const SETTLE_MS = 2500;
+const REVEAL_STEP_MS = 800;
+
+const newId = (): PlayerId =>
+  "p" +
+  Math.floor(1e9 + Math.random() * 1e12)
+    .toString(36)
+    .padStart(8, "0");
+
+export class Session {
+  game = newGame();
+  me = newId();
+  name = "";
+  defaultName = "";
+  look = randomLook();
+  /** This player's secret answer. It is only shared once their name is placed. */
+  answer: { key: string; value: number } | null = null;
+  /** Where this player is holding their name in the line, or null. */
+  preview: number | null = null;
+  /** During the reveal: how many answers are showing, from the bottom. */
+  revealed = Infinity;
+  drafts = { question: "", answer: "" };
+  /** Questions already played or suggested, so that suggestions don't repeat. */
+  seenQuestions = new Set<string>();
+  connection: Connection = { online: false, attempts: 0, error: null };
+  /** Goes up with every change, so that the interface knows when to draw. */
+  revision = 0;
+
+  #room: Room | null = null;
+  #peers: Peer[] = [];
+  #synced = false;
+  #revealTimer: ReturnType<typeof setInterval> | undefined;
+  #listeners = new Set<() => void>();
+  #save: (session: Session) => void;
+
+  /** `save` is called whenever something worth keeping has changed. */
+  constructor(save: (session: Session) => void) {
+    this.#save = save;
+    document.addEventListener("visibilitychange", () => this.#share());
+  }
+
+  subscribe = (listener: () => void) => {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
+  };
+
+  #changed() {
+    this.#share();
+    this.#notify();
+  }
+
+  #notify() {
+    this.revision++;
+    this.#listeners.forEach((listener) => listener());
+  }
+
+  // ---------- people
+
+  /** Everyone with the page open, this player first. */
+  get people(): Person[] {
+    const others = new Map<PlayerId, Person & { updatedAt: number }>();
+    for (const { isThisPage, presence, updatedAt } of this.#peers) {
+      const { id, name, look, away, answered, preview } = presence;
+      if (isThisPage || !isId(id) || id === this.me) continue;
+      const known = others.get(id); // a reloaded page can briefly show up twice
+      if (known && known.updatedAt >= updatedAt) continue;
+      others.set(id, {
+        id,
+        isMe: false,
+        name: cleanText(name, MAX_NAME),
+        look: cleanLook(look),
+        away: Boolean(away),
+        answered: this.game.phase === "answer" && answered === questionKey(this.game),
+        preview: isRecord(preview) ? { version: Number(preview.version), index: Number(preview.index) } : null,
+        updatedAt,
+      });
+    }
+    const self: Person = {
+      id: this.me,
+      isMe: true,
+      name: this.displayName,
+      look: this.look,
+      away: false,
+      answered: this.hasAnswered,
+      preview: null,
+    };
+    return [self, ...[...others.values()].sort((a, b) => (a.id < b.id ? -1 : 1))];
+  }
+
+  /** The players of the running game who are here; in the lobby that is everyone. */
+  get players(): Person[] {
+    const { players } = this.game;
+    return players.length ? this.people.filter((p) => players.includes(p.id)) : this.people;
+  }
+
+  get displayName() {
+    return cleanText(this.name, MAX_NAME) || cleanText(this.defaultName, MAX_NAME);
+  }
+
+  get isAdmin() {
+    return this.game.admin === this.me;
+  }
+
+  /** False for someone who arrived after the start. */
+  get isPlaying() {
+    return !this.game.players.length || this.game.players.includes(this.me);
+  }
+
+  get isSynced() {
+    return this.#synced;
+  }
+
+  get asker(): PlayerId {
+    return this.game.asker || this.me;
+  }
+
+  get isMyTurn() {
+    return turnOf(this.game) === this.me;
+  }
+
+  get hasAnswered() {
+    return this.game.phase !== "ask" && this.answer?.key === questionKey(this.game);
+  }
+
+  get rounds() {
+    return totalRounds(this.game, this.players.length);
+  }
+
+  get revealDone() {
+    return this.game.phase === "reveal" && this.revealed > this.game.line.length;
+  }
+
+  /** Who comes after `id` when players take turns. */
+  playerAfter(id: PlayerId): PlayerId {
+    const ids = this.players
+      .filter((p) => !p.away && p.id !== id)
+      .map((p) => p.id)
+      .sort();
+    return ids.find((other) => other > id) ?? ids[0] ?? id;
+  }
+
+  // ---------- moves
+
+  #play(change: moves.Change) {
+    if (!change) return;
+    this.#adopt(moves.apply(this.game, change));
+    this.#changed();
+  }
+
+  startGame() {
+    if (this.isAdmin)
+      this.#play(
+        moves.startGame(
+          this.game,
+          this.people.map((p) => p.id),
+        ),
+      );
+  }
+
+  setRounds(count: number) {
+    if (this.isAdmin) this.#play(moves.setRounds(this.game, count));
+  }
+
+  letIn(id: PlayerId) {
+    if (this.isAdmin) this.#play(moves.letIn(this.game, id));
+  }
+
+  takeOverAsAdmin() {
+    if (!this.people.some((p) => p.id === this.game.admin)) this.#play({ admin: this.me });
+  }
+
+  backToLobby() {
+    this.#play(moves.backToLobby(this.game, this.playerAfter(this.asker)));
+  }
+
+  /** For someone waiting outside a game that everyone has left. */
+  reopenLobby() {
+    if (!this.players.length) this.#play(moves.backToLobby(this.game, this.me, this.me));
+  }
+
+  askQuestion(text: string) {
+    if (this.asker !== this.me) return;
+    const change = moves.askQuestion(this.game, cleanText(text, MAX_QUESTION));
+    if (change) this.drafts.question = "";
+    this.#play(change);
+  }
+
+  passQuestionOn() {
+    this.#play(moves.passQuestionOn(this.game, this.playerAfter(this.asker)));
+  }
+
+  withdrawQuestion() {
+    this.#play(moves.withdrawQuestion(this.game));
+  }
+
+  giveAnswer(value: number) {
+    if (this.game.phase !== "answer") return;
+    this.answer = { key: questionKey(this.game), value };
+    this.drafts.answer = "";
+    this.#changed();
+  }
+
+  startLineUp() {
+    if (this.hasAnswered)
+      this.#play(
+        moves.startLineUp(
+          this.game,
+          this.players.filter((p) => p.answered),
+          this.rounds,
+        ),
+      );
+  }
+
+  /** Holds this player's name at a position, visible to everyone. */
+  movePreview(index: number) {
+    if (!this.isMyTurn || index === this.preview) return;
+    this.preview = Math.max(0, Math.min(restOfLine(this.game).length, index));
+    this.#changed();
+  }
+
+  placeName() {
+    if (!this.isMyTurn || this.preview === null || !this.answer || !this.hasAnswered) return;
+    this.#play(moves.placeName(this.game, this.me, this.preview, this.answer.value));
+  }
+
+  skipTurn() {
+    if (!this.isMyTurn) this.#play(moves.skipTurn(this.game));
+  }
+
+  nextRound() {
+    this.#play(moves.afterReveal(this.game, this.playerAfter(this.asker)));
+  }
+
+  setName(name: string) {
+    this.name = name;
+    this.#changed();
+  }
+
+  setLook(look: number) {
+    this.look = look;
+    this.#changed();
+  }
+
+  // ---------- shared state
+
+  #adopt(game: Game) {
+    const before = this.game;
+    this.game = game;
+    if (before.version !== game.version || before.seed !== game.seed) this.preview = this.#startingPosition();
+    if (game.question) this.seenQuestions.add(game.question);
+    const newReveal = game.phase === "reveal" && (before.phase !== "reveal" || before.questionNo !== game.questionNo);
+    if (newReveal) this.#startReveal();
+  }
+
+  #startingPosition(): number | null {
+    if (!this.isMyTurn) return null;
+    if (this.game.phase === "adjust") return this.game.line.indexOf(this.me);
+    return this.game.line.length ? null : 0;
+  }
+
+  #startReveal() {
+    this.revealed = 0;
+    clearInterval(this.#revealTimer);
+    this.#revealTimer = setInterval(() => {
+      this.revealed++;
+      if (this.revealed > this.game.line.length) clearInterval(this.#revealTimer);
+      this.#notify();
+    }, REVEAL_STEP_MS);
+  }
+
+  /** Tells the others about this player, and saves the session in this tab. */
+  #share() {
+    this.#save(this);
+    this.#room?.setPresence({
+      id: this.me,
+      name: this.displayName,
+      look: this.look,
+      answered: this.hasAnswered ? questionKey(this.game) : null,
+      away: document.hidden ? 1 : null,
+      preview: this.isMyTurn && this.preview !== null ? { version: this.game.version, index: this.preview } : null,
+      game: this.#synced ? this.game : null,
+    });
+  }
+
+  #hear(peers: Peer[]) {
+    this.#peers = peers;
+    let newest: Game | null = null;
+    for (const { isThisPage, presence } of peers) {
+      const game = isThisPage ? null : sanitize(presence.game);
+      if (game && (!newest || compare(game, newest) > 0)) newest = game;
+    }
+    // On joining, take over whatever the room is playing, even if this page remembers something else.
+    if (newest && (!this.#synced || compare(newest, this.game) > 0)) {
+      this.#synced = true;
+      this.#adopt(newest);
+      this.#share();
+    }
+    this.#notify();
+  }
+
+  // ---------- connection
+
+  connect(room: Room) {
+    this.#room = room;
+    let settling = false;
+    room.onTrouble?.((attempts) => this.#setConnection({ attempts }));
+    room.onConnection((online) => {
+      this.#setConnection(online ? { online, attempts: 0 } : { online });
+      if (!online || this.#synced || settling) return;
+      settling = true;
+      setTimeout(() => this.#settle(), SETTLE_MS);
+    });
+    room.onPeers((peers) => this.#hear(peers));
+    this.#share();
+  }
+
+  /** Nobody else shared a game, so this one counts, and whoever opened the room is the admin. */
+  #settle() {
+    if (this.#synced) return;
+    this.#synced = true;
+    if (!this.game.admin) this.game = { ...this.game, asker: this.me, admin: this.me };
+    this.#changed();
+  }
+
+  fail(error: TextKey) {
+    this.#room = null;
+    this.#peers = [];
+    this.#setConnection({ online: false, error });
+  }
+
+  #setConnection(change: Partial<Connection>) {
+    this.connection = { ...this.connection, ...change };
+    this.#notify();
+  }
+
+  // ---------- saving
+
+  toJSON() {
+    const { game, me, answer, drafts } = this;
+    return { game, me, answer, drafts };
+  }
+
+  /** Continues a game after a reload. */
+  restore(saved: unknown) {
+    if (!isRecord(saved)) return;
+    if (isId(saved.me)) this.me = saved.me;
+    const { answer, drafts } = saved;
+    if (isRecord(answer) && Number.isFinite(answer.value)) {
+      this.answer = { key: String(answer.key), value: Number(answer.value) };
+    }
+    if (isRecord(drafts)) {
+      this.drafts = { question: String(drafts.question ?? ""), answer: String(drafts.answer ?? "") };
+    }
+    const game = sanitize(saved.game);
+    if (game) this.#adopt(game);
+  }
+}

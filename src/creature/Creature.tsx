@@ -1,0 +1,46 @@
+import { useId } from "react";
+import { unpack, colourOf, isPale } from "./look";
+import { BODIES, ClosedEyes, EXTRAS, EYES, INK, MOUTHS, PATTERNS, SmallMouth } from "./shapes";
+
+interface Props {
+  look: number;
+  asleep?: boolean;
+  /** A white edge, for use on a background of the same colour. */
+  outlined?: boolean;
+  /** Holds up a sign with a tick. */
+  ready?: boolean;
+}
+
+export function Creature({ look, asleep = false, outlined = false, ready = false }: Props) {
+  const clip = useId();
+  const [body, , eyes, mouth, extra, pattern] = unpack(look);
+  const colour = colourOf(look);
+
+  return (
+    <span className="creature">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d={BODIES[body]} fill={colour} stroke="#fffdf7" strokeWidth={outlined ? 5 : 0} />
+        {pattern > 0 && (
+          <>
+            <clipPath id={clip}>
+              <path d={BODIES[body]} />
+            </clipPath>
+            <g clipPath={`url(#${clip})`} fill="#fff" opacity={isPale(look) ? 0.6 : 0.24}>
+              {PATTERNS[pattern]?.()}
+            </g>
+          </>
+        )}
+        {asleep ? <ClosedEyes /> : EYES[eyes]?.(colour)}
+        {asleep ? <SmallMouth /> : MOUTHS[mouth]?.()}
+        {EXTRAS[extra]?.()}
+        {ready && (
+          <g fill="none" stroke={INK} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M91 92V48" strokeWidth={5} />
+            <circle cx={91} cy={38} r={17} fill="#00786c" strokeWidth={3} />
+            <path d="M83 38l6 6 10-12" stroke="#fff" strokeWidth={4.5} />
+          </g>
+        )}
+      </svg>
+    </span>
+  );
+}

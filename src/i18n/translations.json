@@ -193,7 +193,9 @@
       "Wie gut kannst du Geheimnisse bewahren, von 0 bis 100?",
       "Wie viele Minuten Verspätung sind bei einer Verabredung noch okay?",
       "Wie viele Enten könntest du in einem Fußballstadion einfangen?"
-    ]
+    ],
+    "aloneShare": "Bisher bist nur du hier. Teile diese Seite, dann können andere mitspielen.",
+    "noConnectionClaude": "Hier ist keine Verbindung zu anderen möglich. Melde dich bei Claude an und öffne die geteilte Seite, um mitzuspielen."
   },
   "en": {
     "_name": "English",
@@ -389,6 +391,8 @@
       "How good are you at keeping secrets, from 0 to 100?",
       "How many minutes late is still okay when meeting someone?",
       "How many ducks could you catch in a football stadium?"
-    ]
+    ],
+    "aloneShare": "Only you so far. Share this page so that others can play.",
+    "noConnectionClaude": "You can't connect to other players here. Sign in to Claude and open the shared page to play."
   }
 }

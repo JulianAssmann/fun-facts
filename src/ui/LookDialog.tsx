@@ -1,0 +1,46 @@
+import { Creature } from "../creature/Creature";
+import { PARTS, changePart, randomLook } from "../creature/look";
+import { t } from "../i18n";
+import type { Session } from "../session";
+import { Dialog } from "./Dialog";
+
+interface Props {
+  session: Session;
+  open: boolean;
+  onClose: () => void;
+}
+
+/** Lets players design their creature. */
+export const LookDialog = ({ session, open, onClose }: Props) => (
+  <Dialog id="looks" open={open} onClose={onClose}>
+    <h2 id="looks-title" className="big">
+      {t("lookTitle")}
+    </h2>
+    <Creature look={session.look} />
+    <div id="parts">
+      {PARTS.map(({ label }, part) => {
+        const name = t(label);
+        const change = (step: number) => session.setLook(changePart(session.look, part, step));
+        return (
+          <div key={label}>
+            <button type="button" aria-label={t("lookPrev", { part: name })} onClick={() => change(-1)}>
+              ‹
+            </button>
+            <strong>{name}</strong>
+            <button type="button" aria-label={t("lookNext", { part: name })} onClick={() => change(1)}>
+              ›
+            </button>
+          </div>
+        );
+      })}
+    </div>
+    <div className="buttons">
+      <button id="random" className="outline" type="button" onClick={() => session.setLook(randomLook())}>
+        {t("lookRandom")}
+      </button>
+      <button id="done" className="big primary" type="button" onClick={onClose}>
+        {t("lookDone")}
+      </button>
+    </div>
+  </Dialog>
+);

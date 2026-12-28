@@ -1,0 +1,79 @@
+footer {
+  flex: none;
+  --h: 100px;
+  background: linear-gradient(transparent calc(14px + var(--h) * 0.74), var(--floor) 0);
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+#crew {
+  display: flex;
+  gap: 4px 10px;
+  overflow-x: auto;
+  padding: 18px 16px 0;
+  scrollbar-width: thin;
+}
+#crew > :first-child {
+  margin-left: auto;
+}
+#crew > :last-child {
+  margin-right: auto;
+}
+#crew button {
+  background: none;
+  padding: 0;
+  flex: 0 1 112px;
+  min-width: 76px;
+  cursor: default;
+  position: relative;
+}
+#crew .me {
+  cursor: pointer;
+}
+#crew .creature {
+  height: var(--h);
+}
+#crew .me::after {
+  content: "";
+  position: absolute;
+  right: max(0px, calc(50% - var(--h) * 0.5 - 16px));
+  top: calc(var(--h) * 0.5);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #23150d;
+  background: #fffdf7
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2323150d' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-5L16 4l4 4L9 19Z'/%3E%3C/svg%3E")
+    center/14px no-repeat;
+}
+#crew .ready .creature {
+  animation: hop 0.35s;
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+#crew .away .creature {
+  opacity: 0.45;
+}
+#crew strong,
+#crew small {
+  display: block;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#crew small {
+  font-size: 14px;
+}
+@media (max-height: 820px) {
+  footer {
+    --h: 78px;
+  }
+}
+@media (max-height: 640px) {
+  footer {
+    --h: 58px;
+  }
+  #crew small {
+    font-size: 13px;
+  }
+}

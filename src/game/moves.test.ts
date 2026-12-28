@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import * as moves from "./moves";
+import { newGame, sanitize, turnOf } from "./state";
+import type { Game } from "./state";
+
+const ANA = "paaaaaaaa";
+const BEN = "pbbbbbbbb";
+const CEM = "pcccccccc";
+const people = [ANA, BEN, CEM].map((id) => ({ id, name: id, look: 0 }));
+const play = (game: Game, change: moves.Change) => {
+  assert.ok(change, "the move is allowed");
+  const next = moves.apply(game, change);
+  assert.deepEqual(sanitize(next), next, "other pages accept the result");
+  return next;
+};
+const lobby = (): Game => ({ ...newGame(), admin: ANA, asker: BEN });
+const answering = () => {
+  const game = play(lobby(), moves.startGame(lobby(), [ANA, BEN, CEM]));
+  return play(game, moves.askQuestion(game, "How many mugs?"));
+};
+const liningUp = () => play(answering(), moves.startLineUp(answering(), people, 6));
+
+test("a game needs two players and closes the room", () => {
+  assert.equal(moves.startGame(lobby(), [ANA]), null);
+  const game = play(lobby(), moves.startGame(lobby(), [ANA, BEN]));
+  assert.deepEqual(game.players, [ANA, BEN]);
+  assert.equal(moves.startGame(game, [ANA, BEN, CEM]), null);
+});
+
+test("the asker starts the line, the others follow in turn", () => {
+  assert.deepEqual(liningUp().order, [BEN, CEM, ANA]);
+});
+
+test("a full round: everyone places, the first may move again, then it is scored", () => {
+  let game = liningUp();
+  game = play(game, moves.placeName(game, BEN, 0, 5));
+  assert.equal(moves.placeName(game, ANA, 0, 9), null, "not Ana's turn");
+  game = play(game, moves.placeName(game, CEM, 0, 9));
+  game = play(game, moves.placeName(game, ANA, 1, 1));
+  assert.equal(game.phase, "adjust");
+  assert.equal(turnOf(game), BEN);
+  assert.deepEqual(game.line, [CEM, ANA, BEN]);
+  game = play(game, moves.placeName(game, BEN, 1, 5));
+  assert.equal(game.phase, "reveal");
+  assert.deepEqual(game.line, [CEM, BEN, ANA]);
+  assert.deepEqual(game.history, [[3, 3]]);
+});
+
+test("skipping someone who left", () => {
+  let game = liningUp();
+  game = play(game, moves.placeName(game, BEN, 0, 5));
+  game = play(game, moves.skipTurn(game));
+  assert.equal(turnOf(game), ANA);
+  assert.ok(!(CEM in game.entries));
+  game = play(game, moves.placeName(game, ANA, 0, 7));
+  game = play(game, moves.skipTurn(game)); // Ben's last move
+  assert.deepEqual(game.history, [[2, 2]]);
+});
+
+test("a round with only one player left doesn't count", () => {
+  let game = liningUp();
+  game = play(game, moves.placeName(game, BEN, 0, 5));
+  game = play(game, moves.skipTurn(game));
+  game = play(game, moves.skipTurn(game));
+  assert.equal(game.phase, "reveal");
+  assert.deepEqual(game.history, [[0, 0]]);
+});
+
+test("the game ends after the last round and returns to the lobby", () => {
+  const reveal: Game = { ...liningUp(), phase: "reveal", history: Array(6).fill([3, 3]) };
+  const over = play(reveal, moves.afterReveal(reveal, CEM));
+  assert.equal(over.phase, "over");
+  const next = play(over, moves.backToLobby(over, CEM));
+  assert.deepEqual([next.phase, next.players, next.history, next.admin], ["lobby", [], [], ANA]);
+});
+
+test("rounds can't go below what has been played", () => {
+  const game: Game = {
+    ...lobby(),
+    phase: "ask",
+    players: [ANA, BEN],
+    history: [
+      [1, 2],
+      [2, 2],
+    ],
+  };
+  assert.deepEqual(moves.setRounds(game, 1), { chosenRounds: 3, rounds: 3 });
+  assert.equal(moves.setRounds({ ...game, phase: "place" }, 5), null);
+});
+
+test("latecomers get in once", () => {
+  const game: Game = { ...lobby(), phase: "ask", players: [ANA, BEN] };
+  assert.deepEqual(moves.letIn(game, CEM), { players: [ANA, BEN, CEM] });
+  assert.equal(moves.letIn(game, BEN), null);
+});

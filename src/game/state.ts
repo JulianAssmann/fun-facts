@@ -1,0 +1,160 @@
+// The shared game state: one plain object that every player's page holds a copy of.
+// Pages adopt the copy with the highest version, so no server or host is needed.
+
+export const MAX_PLAYERS = 12;
+export const MAX_ROUNDS = 24;
+export const MAX_QUESTION = 120;
+export const MAX_NAME = 16;
+
+/** Identifies a player for as long as their tab stays open. */
+export type PlayerId = string;
+
+/**
+ * lobby   everyone can join, the admin starts the game
+ * ask     one player writes the question
+ * answer  everyone answers in secret
+ * place   players put their names in the line, one after the other
+ * adjust  the first player may move once more
+ * reveal  the answers are shown and scored
+ * over    final score
+ */
+const PHASES = ["lobby", "ask", "answer", "place", "adjust", "reveal", "over"] as const;
+export type Phase = (typeof PHASES)[number];
+
+/** A name in the line-up. The answer is added when the name is placed. */
+export interface Entry {
+  name: string;
+  look: number;
+  answer?: number;
+}
+
+/** Points scored, and how many names were in the line. */
+export type RoundResult = [scored: number, size: number];
+
+export interface Game {
+  version: number;
+  /** Tells apart games that began separately. */
+  seed: number;
+  phase: Phase;
+  /** Opened the room. Starts games, sets the rounds, lets latecomers in. */
+  admin: PlayerId | "";
+  /** Those in the running game; empty in the lobby. */
+  players: PlayerId[];
+  /** Writes the question and starts the line. Goes round in the order of the ids. */
+  asker: PlayerId | "";
+  question: string;
+  questionNo: number;
+  history: RoundResult[];
+  /** Set by hand; 0 = automatic. */
+  chosenRounds: number;
+  /** Fixed once the first line-up starts; 0 until then. */
+  rounds: number;
+  /** Turn order of this round. */
+  order: PlayerId[];
+  /** Position in `order`. */
+  turn: number;
+  /** From most to least. */
+  line: PlayerId[];
+  entries: Record<PlayerId, Entry>;
+}
+
+export const newGame = (): Game => ({
+  version: 0,
+  seed: 1 + Math.floor(Math.random() * 1e9),
+  phase: "lobby",
+  admin: "",
+  players: [],
+  asker: "",
+  question: "",
+  questionNo: 0,
+  history: [],
+  chosenRounds: 0,
+  rounds: 0,
+  order: [],
+  turn: 0,
+  line: [],
+  entries: {},
+});
+
+const isInt = (value: unknown, max: number): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max;
+export const isId = (value: unknown): value is PlayerId => typeof value === "string" && /^p[a-z0-9]{6,12}$/.test(value);
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+export const cleanText = (value: unknown, max: number): string =>
+  typeof value === "string" ? value.replace(/\p{C}/gu, "").trim().slice(0, max) : "";
+export const cleanLook = (value: unknown): number => (isInt(value, 1e7) ? value : 0);
+
+const isIdList = (value: unknown): value is PlayerId[] =>
+  Array.isArray(value) && value.length <= MAX_PLAYERS && value.every(isId) && new Set(value).size === value.length;
+const isPhase = (value: unknown): value is Phase => PHASES.includes(value as Phase);
+const isResult = (value: unknown): value is RoundResult =>
+  Array.isArray(value) && isInt(value[1], MAX_PLAYERS) && isInt(value[0], value[1]);
+
+/** Other pages are not trusted: rebuild their state from checked parts, or return null. */
+export function sanitize(raw: unknown): Game | null {
+  if (!isRecord(raw)) return null;
+  const { version, seed, phase, questionNo, chosenRounds, rounds, turn } = raw;
+  const { admin, asker, players, order, line, history } = raw;
+  if (!isPhase(phase)) return null;
+  if (!isInt(version, 1e7) || !isInt(seed, 2e9) || !isInt(questionNo, 1e6)) return null;
+  if (!isInt(chosenRounds, MAX_ROUNDS) || !isInt(rounds, MAX_ROUNDS) || !isInt(turn, MAX_PLAYERS)) return null;
+  if (!isIdList(players) || !isIdList(order) || !isIdList(line)) return null;
+  if (!Array.isArray(history) || history.length > MAX_ROUNDS || !history.every(isResult)) return null;
+  if ((phase === "lobby") !== (players.length === 0)) return null;
+
+  const entries: Record<PlayerId, Entry> = {};
+  for (const id of order) {
+    const entry = isRecord(raw.entries) ? raw.entries[id] : null;
+    if (!isRecord(entry)) return null;
+    const { name, look, answer } = entry;
+    entries[id] = { name: cleanText(name, MAX_NAME), look: cleanLook(look) };
+    if (typeof answer === "number" && Number.isFinite(answer)) entries[id].answer = answer;
+  }
+  if (!line.every((id) => entries[id]?.answer !== undefined)) return null;
+  if ((phase === "place" || phase === "adjust") && !order[turn]) return null;
+  const question = cleanText(raw.question, MAX_QUESTION);
+  if (phase === "answer" && !question) return null;
+
+  return {
+    version,
+    seed,
+    phase,
+    admin: isId(admin) ? admin : "",
+    players: [...players],
+    asker: isId(asker) ? asker : "",
+    question,
+    questionNo,
+    history: history.map(([scored, size]): RoundResult => [scored, size]),
+    chosenRounds,
+    rounds,
+    order: [...order],
+    turn,
+    line: [...line],
+    entries,
+  };
+}
+
+/** Above 0 if `a` is newer. Equal versions are settled by content, so that all pages pick the same one. */
+export function compare(a: Game, b: Game): number {
+  if (a.version !== b.version) return a.version - b.version;
+  const x = JSON.stringify(a);
+  const y = JSON.stringify(b);
+  return x === y ? 0 : x > y ? 1 : -1;
+}
+
+/** Identifies the current question, to match secret answers to it. */
+export const questionKey = (game: Game) => `${game.seed}.${game.questionNo}`;
+
+/** The id of the player who may move a name right now, or null. */
+export const turnOf = (game: Game): PlayerId | null =>
+  game.phase === "place" || game.phase === "adjust" ? (game.order[game.turn] ?? null) : null;
+
+/** The line without the player who is moving. */
+export const restOfLine = (game: Game) => game.line.filter((id) => id !== turnOf(game));
+
+/** At least 6 rounds, and everyone goes first equally often. */
+export const automaticRounds = (count: number) => (count < 2 ? 6 : count * Math.ceil(6 / count));
+
+export const totalRounds = (game: Game, count: number) =>
+  game.rounds || game.chosenRounds || automaticRounds(Math.min(MAX_PLAYERS, count));

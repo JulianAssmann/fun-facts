@@ -1,0 +1,109 @@
+dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--cink);
+  box-shadow: 0 20px 60px #0006;
+}
+dialog::backdrop {
+  background: #23150da6;
+}
+dialog h2 {
+  font-size: 28px;
+  text-wrap: balance;
+}
+dialog p {
+  margin: 10px 0 0;
+}
+dialog button {
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+dialog :focus-visible {
+  outline-color: #23150d;
+}
+#looks h2 {
+  text-align: center;
+}
+#looks .creature {
+  width: 132px;
+  height: 132px;
+  margin: 40px auto 14px;
+}
+#parts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#parts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #23150d12;
+  border-radius: 16px;
+}
+#parts strong {
+  font-size: 15px;
+  text-align: center;
+}
+#parts button {
+  min-height: 46px;
+  width: 40px;
+  padding: 0;
+  background: none;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+dialog .primary {
+  background: var(--good);
+  color: #fff;
+}
+dialog .outline {
+  background: none;
+  border: 3px solid #23150d;
+  font-size: 16px;
+  font-weight: 700;
+}
+dialog .link {
+  font-size: 16px;
+  text-align: center;
+}
+dialog .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+dialog .buttons > * {
+  flex: 1 1 auto;
+}
+dialog .buttons.end {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+dialog .buttons.end > * {
+  flex: 0 0 auto;
+}
+dialog .stack {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+#pass {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin-top: 18px;
+  border: 3px solid #23150d;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 18px;
+  padding: 0 16px;
+}

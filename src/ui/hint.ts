@@ -1,0 +1,52 @@
+import { MAX_PLAYERS } from "../game/state";
+import { rating } from "../game/scoring";
+import { formatNumber, t } from "../i18n";
+import type { View } from "./view";
+
+/** The sentence below the card that says what is going on and what to do. */
+export function hint(view: View): string {
+  const { session, phase, game } = view;
+
+  switch (phase) {
+    case "waiting":
+      return t(session.players.length ? "lateText" : "lateEmpty");
+    case "lobby": {
+      if (!session.isAdmin) return t("lobbyWait", { name: view.adminName });
+      const count = session.people.length;
+      return t(count < 2 ? "lobbyAlone" : count > MAX_PLAYERS ? "lobbyFull" : "lobbyReady", { max: MAX_PLAYERS });
+    }
+    case "ask":
+      if (view.iAsk) return t("hintWrite");
+      if (view.askerGone) return t("hintAway", { name: view.askerName });
+      return view.nextAskerId === session.me ? t("hintNextMe") : t("hintNext", { name: view.nameOf(view.nextAskerId) });
+    case "answer":
+      return answerHint(view);
+    case "place": {
+      const start = !game.line.length;
+      if (view.myTurn) return t(start ? "turnFirst" : "turnMine");
+      const text = t(start ? "turnFirstOther" : "turnOther", { name: view.turnName });
+      return game.entries[session.me] ? text : `${text} ${t("joinNext")}`;
+    }
+    case "adjust":
+      return view.myTurn ? t("lastMine") : t("lastOther", { name: view.turnName });
+    case "reveal": {
+      const [scored, size] = game.history.at(-1) ?? [0, 0];
+      if (game.line.length < 2) return t("tooFew");
+      if (!session.revealDone) return t("revealing");
+      return scored === size ? t("perfect", { n: scored }) : t("partly", { n: scored, all: size });
+    }
+    case "over": {
+      const { key, percent } = rating(game.history);
+      return t(key, { percent });
+    }
+  }
+}
+
+function answerHint({ session, answeredCount, missingCount }: View) {
+  const all = session.players.length;
+  if (!session.answer || !session.hasAnswered)
+    return t(answeredCount ? "hintAnswered" : "hintAnswer", { ready: answeredCount, all });
+  const answer = formatNumber(session.answer.value);
+  if (all < 2) return t("lockedAlone", { answer });
+  return missingCount ? t("lockedWait", { answer, n: missingCount }) : t("allAnswered");
+}

@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light dark;
+  --side: max(16px, calc(50vw - 344px));
+  --bg: light-dark(#ffc52e, #3a1710);
+  --ink: light-dark(#23150d, #ffeccb);
+  --floor: light-dark(#f2603c, #8f2e18);
+  --card: #fffdf7;
+  --cink: #23150d;
+  --good: #00786c;
+  --bad: #c81e3a;
+  --btn: light-dark(#23150d, #ffc52e);
+  --btnt: light-dark(#fff, #23150d);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 Rubik,
+    system-ui,
+    sans-serif;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+h1,
+.big {
+  font-family: "Lilita One", Rubik, system-ui, sans-serif;
+  font-weight: 400;
+  line-height: 1.08;
+  margin: 0;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+button.link {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.creature {
+  display: block;
+}
+.creature svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
