@@ -1,14 +1,14 @@
 footer {
   flex: none;
   --h: 100px;
-  background: linear-gradient(transparent calc(14px + var(--h) * 0.74), var(--floor) 0);
+  background: linear-gradient(transparent calc(var(--h) * 0.97), var(--floor) 0);
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 #crew {
   display: flex;
   gap: 4px 10px;
   overflow-x: auto;
-  padding: 18px 16px 0;
+  padding: calc(var(--h) * 0.27) 16px 0; /* room for hats */
   scrollbar-width: thin;
 }
 #crew > :first-child {
@@ -34,7 +34,7 @@ footer {
 #crew .me::after {
   content: "";
   position: absolute;
-  right: max(0px, calc(50% - var(--h) * 0.5 - 16px));
+  left: max(0px, calc(50% - var(--h) * 0.5 - 16px)); /* the ready sign is on the right */
   top: calc(var(--h) * 0.5);
   width: 24px;
   height: 24px;

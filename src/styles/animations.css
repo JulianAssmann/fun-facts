@@ -155,3 +155,8 @@
   opacity: 0;
   animation: fall 2.4s linear;
 }
+
+/* ---------- an answer locking in */
+#answered {
+  animation: pop-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}

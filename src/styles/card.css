@@ -147,3 +147,38 @@
     padding-top: 14px;
   }
 }
+
+/* the locked-in answer: clearly not a field any more */
+#answered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 14px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 16px;
+  background: #00786c1f;
+  font-weight: 500;
+}
+#mine {
+  flex: 1;
+  color: var(--good);
+  font-size: 28px;
+  line-height: 1.2;
+}
+#mine::before {
+  content: "✓ ";
+}
+#edit {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--good);
+  border-radius: 14px;
+  background: none;
+  color: var(--good);
+  font-weight: 700;
+}
+#num::placeholder {
+  font-size: 18px;
+  font-weight: 500;
+}

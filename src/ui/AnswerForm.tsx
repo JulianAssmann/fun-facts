@@ -1,13 +1,43 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { parseAnswer } from "../game/answers";
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import type { Session } from "../session";
 
+/** The field for a secret answer. Once it is locked in, the answer itself takes its place. */
 export function AnswerForm({ session }: { session: Session }) {
+  const [editing, setEditing] = useState(false);
+  const locked = session.hasAnswered && session.answer;
+
+  if (locked && !editing) {
+    return (
+      <div id="answered">
+        <span>{t("answerLabel")}</span>
+        <strong id="mine">{formatNumber(locked.value)}</strong>
+        <button id="edit" type="button" onClick={() => setEditing(true)}>
+          {t("change")}
+        </button>
+      </div>
+    );
+  }
+  return <AnswerField session={session} editing={editing} onDone={() => setEditing(false)} />;
+}
+
+interface FieldProps {
+  session: Session;
+  /** Whether there is an answer already, which stays valid until a new one is locked in. */
+  editing: boolean;
+  onDone: () => void;
+}
+
+function AnswerField({ session, editing, onDone }: FieldProps) {
   const [text, setText] = useState(session.drafts.answer);
   const [invalid, setInvalid] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editing) field.current?.select();
+  }, [editing]);
 
   const write = (value: string) => {
     session.drafts.answer = value;
@@ -22,9 +52,8 @@ export function AnswerForm({ session }: { session: Session }) {
       field.current?.focus();
       return;
     }
-    write("");
-    field.current?.blur();
     session.giveAnswer(value);
+    onDone();
   };
 
   return (
@@ -37,12 +66,18 @@ export function AnswerForm({ session }: { session: Session }) {
         maxLength={12}
         aria-label={t("answerLabel")}
         aria-invalid={invalid}
+        placeholder={t("answerPlaceholder")}
         value={text}
         onChange={(event) => write(event.target.value)}
       />
       <button id="lock" className="big">
-        {t(session.hasAnswered ? "change" : "answerLock")}
+        {t("answerLock")}
       </button>
+      {editing && (
+        <button id="keep" type="button" className="link" onClick={onDone}>
+          {t("cancel")}
+        </button>
+      )}
       {invalid && (
         <p id="invalid" role="alert">
           {t("answerInvalid")}

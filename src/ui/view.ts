@@ -49,7 +49,8 @@ export function describe(session: Session) {
     turnGone: synced && turnId !== null && turnId !== me && (!turnPlayer || turnPlayer.away),
 
     answeredCount: players.filter((p) => p.answered).length,
-    missingCount: players.filter((p) => !p.answered && !p.away).length,
+    /** Names of those who still have to answer. */
+    missing: players.filter((p) => !p.answered && !p.away).map((p) => p.name || t("guest")),
     activeCount: players.filter((p) => !p.away).length,
 
     reveal,

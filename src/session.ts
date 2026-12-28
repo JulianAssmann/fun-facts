@@ -243,7 +243,6 @@ export class Session {
   giveAnswer(value: number) {
     if (this.game.phase !== "answer") return;
     this.answer = { key: questionKey(this.game), value };
-    this.drafts.answer = "";
     this.#changed();
   }
 
@@ -294,6 +293,7 @@ export class Session {
     const before = this.game;
     this.game = game;
     if (before.version !== game.version || before.seed !== game.seed) this.preview = this.#startingPosition();
+    if (questionKey(before) !== questionKey(game)) this.drafts.answer = "";
     if (game.question) this.seenQuestions.add(game.question);
     const newReveal = game.phase === "reveal" && (before.phase !== "reveal" || before.questionNo !== game.questionNo);
     if (newReveal) this.#startReveal();
@@ -400,10 +400,10 @@ export class Session {
     if (isRecord(answer) && Number.isFinite(answer.value)) {
       this.answer = { key: String(answer.key), value: Number(answer.value) };
     }
+    const game = sanitize(saved.game);
+    if (game) this.#adopt(game);
     if (isRecord(drafts)) {
       this.drafts = { question: String(drafts.question ?? ""), answer: String(drafts.answer ?? "") };
     }
-    const game = sanitize(saved.game);
-    if (game) this.#adopt(game);
   }
 }

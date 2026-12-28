@@ -50,6 +50,9 @@ function lookUp(code: string, key: string, n: unknown): string | undefined {
 
 export const formatNumber = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 2 });
 
+/** "Ana, Ben und Cem" */
+export const formatList = (items: string[]) => new Intl.ListFormat(language).format(items);
+
 export function questionIdeas(): string[] {
   const ideas = texts[language]?.ideas ?? texts[fallback]?.ideas;
   return Array.isArray(ideas) ? ideas : [];

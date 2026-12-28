@@ -92,10 +92,9 @@ function mainAction(view: View): MainAction | null {
     case "ask":
       return null;
     case "answer":
-      if (!session.hasAnswered || session.players.length < 2) return null;
+      if (!session.hasAnswered || view.answeredCount < 2) return null;
       return {
-        label: t(view.missingCount ? "startWithout" : "start"),
-        disabled: view.answeredCount < 2,
+        label: t(view.missing.length ? "startWithout" : "start"),
         run: () => session.startLineUp(),
       };
     case "place":

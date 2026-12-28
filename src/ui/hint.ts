@@ -1,6 +1,6 @@
 import { MAX_PLAYERS } from "../game/state";
 import { rating } from "../game/scoring";
-import { formatNumber, t } from "../i18n";
+import { formatList, t } from "../i18n";
 import type { View } from "./view";
 
 /** The sentence below the card that says what is going on and what to do. */
@@ -44,11 +44,13 @@ export function hint(view: View): string {
   }
 }
 
-function answerHint({ session, answeredCount, missingCount }: View) {
+const MAX_NAMES = 3;
+
+function answerHint({ session, answeredCount, missing }: View) {
   const all = session.players.length;
-  if (!session.answer || !session.hasAnswered)
-    return t(answeredCount ? "hintAnswered" : "hintAnswer", { ready: answeredCount, all });
-  const answer = formatNumber(session.answer.value);
-  if (all < 2) return t("lockedAlone", { answer });
-  return missingCount ? t("lockedWait", { answer, n: missingCount }) : t("allAnswered");
+  if (!session.hasAnswered) return t(answeredCount ? "hintAnswered" : "hintAnswer", { ready: answeredCount, all });
+  if (all < 2) return t("lockedAlone");
+  if (!missing.length) return t("allAnswered");
+  if (missing.length > MAX_NAMES) return t("lockedWaitMany", { n: missing.length });
+  return t("lockedWait", { names: formatList(missing) });
 }
