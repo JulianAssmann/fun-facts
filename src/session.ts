@@ -1,6 +1,7 @@
 // One player's view of a game: who is here, the shared state, and what this player is doing.
 // The interface reads from it and calls its methods; it knows nothing about how either looks.
 
+import { deviceStorage } from "./storage";
 import { randomLook } from "./creature/look";
 import * as moves from "./game/moves";
 import { pauseAfter, revealAt } from "./game/reveal";
@@ -47,6 +48,13 @@ export interface Connection {
 
 /** How long to wait for other players' state before deciding that this room is new. */
 const SETTLE_MS = 2500;
+
+/** Rooms that this device was banned from, by the seed of their game. */
+const BANNED_KEY = "funfacts-banned";
+const bannedSeeds = (): unknown[] => {
+  const seeds = deviceStorage.get(BANNED_KEY);
+  return Array.isArray(seeds) ? seeds : [];
+};
 
 const newId = (): PlayerId =>
   "p" +
@@ -110,7 +118,7 @@ export class Session {
     for (const { isThisPage, presence, updatedAt } of this.#peers) {
       const { id, name, look, away, answered, placedAnswer, preview } = presence;
       const hasAnswered = answered === questionKey(this.game);
-      if (isThisPage || !isId(id) || id === this.me) continue;
+      if (isThisPage || !isId(id) || id === this.me || this.game.banned.includes(id)) continue;
       const known = others.get(id); // a reloaded page can briefly show up twice
       if (known && known.updatedAt >= updatedAt) continue;
       others.set(id, {
@@ -150,6 +158,13 @@ export class Session {
 
   get isAdmin() {
     return this.game.admin === this.me;
+  }
+
+  /** Also true in a new tab on the same device, unless that player was let in before. */
+  get isBanned() {
+    const { banned, players, admin, seed } = this.game;
+    if (banned.includes(this.me)) return true;
+    return bannedSeeds().includes(seed) && !players.includes(this.me) && admin !== this.me;
   }
 
   /** False for someone who arrived after the start. */
@@ -194,7 +209,7 @@ export class Session {
   // ---------- moves
 
   #play(change: moves.Change) {
-    if (!change) return;
+    if (!change || this.isBanned) return;
     this.#adopt(moves.apply(this.game, change));
     this.#changed();
   }
@@ -215,6 +230,15 @@ export class Session {
 
   letIn(id: PlayerId) {
     if (this.isAdmin) this.#play(moves.letIn(this.game, id));
+  }
+
+  makeAdmin(id: PlayerId) {
+    const isPlayer = this.players.some((p) => p.id === id); // not someone waiting outside
+    if (this.isAdmin && isPlayer) this.#play(moves.makeAdmin(this.game, id));
+  }
+
+  ban(id: PlayerId) {
+    if (this.isAdmin) this.#play(moves.ban(this.#upToDateGame, id, this.playerAfter(id)));
   }
 
   takeOverAsAdmin() {
@@ -314,11 +338,19 @@ export class Session {
   #adopt(game: Game) {
     const before = this.game;
     this.game = game;
+    if (this.isBanned) this.#leave();
     if (before.version !== game.version || before.seed !== game.seed) this.preview = this.#startingPosition();
     if (questionKey(before) !== questionKey(game)) this.drafts.answer = "";
     if (game.question) this.seenQuestions.add(game.question);
     const newReveal = game.phase === "reveal" && (before.phase !== "reveal" || before.questionNo !== game.questionNo);
     if (newReveal) this.#startReveal();
+  }
+
+  /** After a ban: remembers it on this device and disconnects. */
+  #leave() {
+    const others = bannedSeeds().filter((seed) => seed !== this.game.seed);
+    deviceStorage.set(BANNED_KEY, [...others, this.game.seed].slice(-20));
+    this.#room?.leave?.();
   }
 
   #startingPosition(): number | null {
@@ -346,18 +378,19 @@ export class Session {
   #share() {
     this.#save(this);
     this.#room?.setPresence({
-      id: this.me,
+      id: this.isBanned ? "" : this.me, // without an id, nobody lists them
       name: this.displayName,
       look: this.look,
       answered: this.hasAnswered ? questionKey(this.game) : null,
       placedAnswer: this.#placedAnswer,
       away: document.hidden ? 1 : null,
       preview: this.isMyTurn && this.preview !== null ? { version: this.game.version, index: this.preview } : null,
-      game: this.#synced ? this.game : null,
+      game: this.#synced && !this.isBanned ? this.game : null,
     });
   }
 
   #hear(peers: Peer[]) {
+    if (this.#synced && this.isBanned) return;
     this.#peers = peers;
     let newest: Game | null = null;
     for (const { isThisPage, presence } of peers) {

@@ -110,3 +110,37 @@ test("answers changed after placing count in the reveal", () => {
   assert.equal(game.entries[BEN]?.answer, 5, "the original is untouched");
   assert.equal(changed.version, game.version, "nobody is interrupted");
 });
+
+test("a banned player leaves the line-up without holding it up", () => {
+  let game = play(liningUp(), moves.placeName(liningUp(), BEN, 0, 5));
+  const banned = play({ ...game, admin: ANA }, moves.ban({ ...game, admin: ANA }, CEM, ANA)); // on their turn
+  assert.equal(turnOf(banned), ANA);
+  assert.deepEqual([banned.players, banned.order, banned.banned], [[ANA, BEN], [BEN, ANA], [CEM]]);
+
+  game = play({ ...game, admin: ANA }, moves.ban({ ...game, admin: ANA }, BEN, ANA)); // already placed
+  assert.equal(turnOf(game), CEM, "the turn stays with the same player");
+  assert.deepEqual(game.line, []);
+});
+
+test("banning the first player during their last move leads to the reveal", () => {
+  let game: Game = { ...liningUp(), admin: ANA };
+  game = play(game, moves.placeName(game, BEN, 0, 5));
+  game = play(game, moves.placeName(game, CEM, 0, 9));
+  game = play(game, moves.placeName(game, ANA, 1, 1));
+  game = play(game, moves.ban(game, BEN, ANA));
+  assert.equal(game.phase, "reveal");
+  assert.deepEqual([game.line, game.history], [[CEM, ANA], [[2, 2]]]);
+});
+
+test("the admin role can be handed over, and the admin can't be banned", () => {
+  const game = lobby();
+  assert.equal(moves.ban(game, ANA, BEN), null);
+  const next = play(game, moves.makeAdmin(game, BEN));
+  assert.equal(next.admin, BEN);
+  assert.ok(moves.ban(next, ANA, BEN), "a former admin is a normal player");
+});
+
+test("banning the asker passes the question on", () => {
+  const game = play(lobby(), moves.startGame(lobby(), [ANA, BEN, CEM]));
+  assert.equal(play(game, moves.ban(game, BEN, CEM)).asker, CEM);
+});

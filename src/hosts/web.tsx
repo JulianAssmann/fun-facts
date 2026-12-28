@@ -23,7 +23,7 @@ session.defaultName = `${t("guest")} ${10 + (parseInt(session.me.slice(-4), 36) 
 onLanguageChange(() => save(session));
 
 const connect = () => {
-  if (access.roomId === null) return;
+  if (access.roomId === null || session.isBanned) return;
   if (canConnect()) session.connect(new PeerRoom(access.roomId));
   else session.fail("noConnection");
 };

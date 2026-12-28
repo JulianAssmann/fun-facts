@@ -1,7 +1,7 @@
 // The rules. Each move takes the game and returns only what changes.
 // Moves are pure functions: they know nothing about the network or the page.
 
-import { MAX_PLAYERS, MAX_ROUNDS, restOfLine, turnOf } from "./state";
+import { MAX_BANNED, MAX_PLAYERS, MAX_ROUNDS, restOfLine, turnOf } from "./state";
 import type { Entry, Game, PlayerId, RoundResult } from "./state";
 import { inOrder } from "./scoring";
 
@@ -41,6 +41,9 @@ export function setRounds(game: Game, count: number): Change {
   const chosenRounds = count ? Math.max(game.history.length + 1, Math.min(MAX_ROUNDS, count)) : 0;
   return { chosenRounds, rounds: game.history.length ? chosenRounds : 0 };
 }
+
+export const makeAdmin = (game: Game, id: PlayerId): Change =>
+  id === game.admin || game.banned.includes(id) ? null : { admin: id };
 
 export function letIn(game: Game, id: PlayerId): Change {
   if (game.phase === "lobby" || game.players.includes(id) || game.players.length >= MAX_PLAYERS) return null;
@@ -120,6 +123,31 @@ export function skipTurn(game: Game): Change {
   const { [id]: _gone, ...entries } = game.entries;
   if (game.turn < order.length) return { order, entries };
   return afterLastTurn(game, order, game.line, entries);
+}
+
+/** Removes someone for good. Names that have already been scored stay in the result. */
+export function ban(game: Game, id: PlayerId, nextAsker: PlayerId): Change {
+  if (id === game.admin || game.banned.includes(id)) return null;
+  const change: Partial<Game> = {
+    players: game.players.filter((other) => other !== id),
+    banned: [...game.banned, id].slice(-MAX_BANNED),
+  };
+  if (game.phase === "ask" && game.asker === id) change.asker = nextAsker;
+  return { ...change, ...withoutPlayer(game, id) };
+}
+
+/** Takes someone out of a line-up that is still going on. */
+function withoutPlayer(game: Game, id: PlayerId): Partial<Game> {
+  const position = game.order.indexOf(id);
+  if ((game.phase !== "place" && game.phase !== "adjust") || position < 0) return {};
+  const order = game.order.filter((other) => other !== id);
+  const line = game.line.filter((other) => other !== id);
+  const { [id]: _gone, ...entries } = game.entries;
+  if (game.phase === "adjust") {
+    return position === 0 ? { ...reveal(game, line, entries), order } : { order, line, entries };
+  }
+  const turn = position < game.turn ? game.turn - 1 : game.turn;
+  return turn < order.length ? { order, line, entries, turn } : afterLastTurn(game, order, line, entries);
 }
 
 export function afterReveal(game: Game, nextAsker: PlayerId): Change {

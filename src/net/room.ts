@@ -37,4 +37,6 @@ export interface Room {
   onConnection(handler: (online: boolean) => void): void;
   /** Called with the number of failed attempts in a row. */
   onTrouble?(handler: (attempts: number) => void): void;
+  /** Disconnects for good. */
+  leave?(): void;
 }

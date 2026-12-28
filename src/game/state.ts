@@ -3,6 +3,7 @@
 
 export const MAX_PLAYERS = 12;
 export const MAX_ROUNDS = 24;
+export const MAX_BANNED = 20;
 /** Far more than a question needs. It only keeps the shared state small enough to send. */
 export const MAX_QUESTION = 1000;
 export const MAX_NAME = 16;
@@ -41,6 +42,8 @@ export interface Game {
   admin: PlayerId | "";
   /** Those in the running game; empty in the lobby. */
   players: PlayerId[];
+  /** Removed by the admin; they can't come back into this room. */
+  banned: PlayerId[];
   /** Writes the question and starts the line. Goes round in the order of the ids. */
   asker: PlayerId | "";
   question: string;
@@ -65,6 +68,7 @@ export const newGame = (): Game => ({
   phase: "lobby",
   admin: "",
   players: [],
+  banned: [],
   asker: "",
   question: "",
   questionNo: 0,
@@ -86,8 +90,8 @@ export const cleanText = (value: unknown, max: number): string =>
   typeof value === "string" ? value.replace(/\s+/g, " ").replace(/\p{C}/gu, "").trim().slice(0, max) : "";
 export const cleanLook = (value: unknown): number => (isInt(value, 1e7) ? value : 0);
 
-const isIdList = (value: unknown): value is PlayerId[] =>
-  Array.isArray(value) && value.length <= MAX_PLAYERS && value.every(isId) && new Set(value).size === value.length;
+const isIdList = (value: unknown, max = MAX_PLAYERS): value is PlayerId[] =>
+  Array.isArray(value) && value.length <= max && value.every(isId) && new Set(value).size === value.length;
 const isPhase = (value: unknown): value is Phase => PHASES.includes(value as Phase);
 const isResult = (value: unknown): value is RoundResult =>
   Array.isArray(value) && isInt(value[1], MAX_PLAYERS) && isInt(value[0], value[1]);
@@ -96,10 +100,11 @@ const isResult = (value: unknown): value is RoundResult =>
 export function sanitize(raw: unknown): Game | null {
   if (!isRecord(raw)) return null;
   const { version, seed, phase, questionNo, chosenRounds, rounds, turn } = raw;
-  const { admin, asker, players, order, line, history } = raw;
+  const { admin, asker, players, banned, order, line, history } = raw;
   if (!isPhase(phase)) return null;
   if (!isInt(version, 1e7) || !isInt(seed, 2e9) || !isInt(questionNo, 1e6)) return null;
   if (!isInt(chosenRounds, MAX_ROUNDS) || !isInt(rounds, MAX_ROUNDS) || !isInt(turn, MAX_PLAYERS)) return null;
+  if (!isIdList(banned, MAX_BANNED)) return null;
   if (!isIdList(players) || !isIdList(order) || !isIdList(line)) return null;
   if (!Array.isArray(history) || history.length > MAX_ROUNDS || !history.every(isResult)) return null;
   if ((phase === "lobby") !== (players.length === 0)) return null;
@@ -123,6 +128,7 @@ export function sanitize(raw: unknown): Game | null {
     phase,
     admin: isId(admin) ? admin : "",
     players: [...players],
+    banned: [...banned],
     asker: isId(asker) ? asker : "",
     question,
     questionNo,

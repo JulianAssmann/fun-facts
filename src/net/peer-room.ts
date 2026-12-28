@@ -47,6 +47,7 @@ export class PeerRoom implements Room {
 
   #attempt = 0; // callbacks from earlier attempts are ignored
   #failures = 0;
+  #left = false;
   #online = false;
   #notifying = false;
 
@@ -85,6 +86,15 @@ export class PeerRoom implements Room {
 
   onTrouble(handler: (attempts: number) => void) {
     this.#troubleHandlers.push(handler);
+  }
+
+  leave() {
+    // A moment for the messages that are still on their way.
+    setTimeout(() => {
+      this.#sayBye();
+      this.#left = true;
+      this.#restart(0);
+    }, 300);
   }
 
   #notifyPeers() {
@@ -137,7 +147,7 @@ export class PeerRoom implements Room {
     this.#notifyPeers();
     destroy(old);
     setTimeout(() => {
-      if (attempt === this.#attempt) this.#claimHub();
+      if (attempt === this.#attempt && !this.#left) this.#claimHub();
     }, delay);
   }
 

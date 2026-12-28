@@ -11,6 +11,8 @@ import { Crew } from "./Crew";
 import { Header, StatusBar } from "./Header";
 import { InviteDialog } from "./InviteDialog";
 import { LookDialog } from "./LookDialog";
+import { ManageDialog } from "./ManageDialog";
+import { Removed } from "./Removed";
 import { PasswordDialog } from "./PasswordDialog";
 import { hint } from "./hint";
 import { describe } from "./view";
@@ -42,7 +44,13 @@ export function App({ session, access, connect }: Props) {
   return (
     <>
       <Header session={session} />
-      {locked ? <PasswordDialog open onSubmit={enter} /> : <Room session={session} access={access} />}
+      {session.isBanned ? (
+        <Removed access={access} />
+      ) : locked ? (
+        <PasswordDialog open onSubmit={enter} />
+      ) : (
+        <Room session={session} access={access} />
+      )}
     </>
   );
 }
@@ -53,7 +61,7 @@ const isPerfectRound = ({ reveal, results }: View) => {
 };
 const isGreat = ({ game }: View) => ["ratingFlawless", "ratingGreat"].includes(rating(game.history).key);
 
-type DialogName = "invite" | "password" | "look";
+type DialogName = "invite" | "password" | "look" | "manage";
 
 function Room({ session, access }: { session: Session; access: RoomAccess | undefined }) {
   const [dialog, setDialog] = useState<DialogName | null>(access?.justProtected ? "invite" : null);
@@ -64,7 +72,12 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
 
   return (
     <>
-      <StatusBar session={session} access={access} onInvite={() => setDialog("invite")} />
+      <StatusBar
+        session={session}
+        access={access}
+        onInvite={() => setDialog("invite")}
+        onManage={() => setDialog("manage")}
+      />
       <main>
         <Card view={view} />
         <p id="say" aria-live="polite">
@@ -77,6 +90,7 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
       {celebrating && <Confetti />}
       {!liningUp && <Crew view={view} onEdit={() => setDialog("look")} />}
       <LookDialog session={session} open={dialog === "look"} onClose={close} />
+      <ManageDialog session={session} open={dialog === "manage" && session.isAdmin} onClose={close} />
       {access && (
         <>
           <InviteDialog

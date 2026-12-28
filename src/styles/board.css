@@ -17,6 +17,10 @@
   border-radius: 3px;
   background: var(--ink);
 }
+/* A name that is still below the line isn't part of it. */
+#board:has(.tag.tray)::before {
+  bottom: 118px;
+}
 #board p {
   margin: 0 0 0 -34px;
   font-weight: 700;

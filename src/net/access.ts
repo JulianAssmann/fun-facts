@@ -48,6 +48,11 @@ export class RoomAccess {
     return tabStorage.get("funfacts-own") === this.code;
   }
 
+  /** Leaves this room for a new one by reloading. */
+  openNewRoom() {
+    location.hash = randomCode();
+  }
+
   get link() {
     return location.href;
   }

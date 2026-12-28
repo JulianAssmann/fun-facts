@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import { MAX_NAME } from "../game/state";
 import { currentLanguage, languages, setLanguage, t } from "../i18n";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
-import { InviteIcon, PencilIcon } from "./icons";
+import { InviteIcon, PeopleIcon, PencilIcon } from "./icons";
 
 export const Header = ({ session }: { session: Session }) => (
   <header>
@@ -39,10 +40,11 @@ interface StatusBarProps {
   /** Missing where the host decides who may join. */
   access: RoomAccess | undefined;
   onInvite: () => void;
+  onManage: () => void;
 }
 
 /** Who is here. */
-export function StatusBar({ session, access, onInvite }: StatusBarProps) {
+export function StatusBar({ session, access, onInvite, onManage }: StatusBarProps) {
   const alone = session.connection.online && session.people.length === 1;
   const maybeWrongPassword = Boolean(access?.isLocked && !access.isOwn);
 
@@ -50,17 +52,47 @@ export function StatusBar({ session, access, onInvite }: StatusBarProps) {
     <div id="bar">
       <p id="live">{statusText(session, access, maybeWrongPassword)}</p>
       {access && session.game.phase === "lobby" && (
-        <button id="invite" type="button" title={t("inviteTitle")} onClick={onInvite}>
+        <button id="invite" type="button" className="chip" title={t("inviteTitle")} onClick={onInvite}>
           <InviteIcon />
           <span>{t("inviteShort")}</span>
         </button>
       )}
+      {session.isAdmin && session.people.length > 1 && (
+        <button id="manage" type="button" className="chip" onClick={onManage}>
+          <PeopleIcon />
+          <span>{t("manage")}</span>
+        </button>
+      )}
+      <AdminNotice session={session} />
       {access && alone && maybeWrongPassword && (
         <button id="wrong" type="button" className="link" onClick={() => access.forgetPassword()}>
           {t("passwordOther")}
         </button>
       )}
     </div>
+  );
+}
+
+/** Tells someone who has just been put in charge. */
+function AdminNotice({ session }: { session: Session }) {
+  const { admin } = session.game;
+  const [previous, setPrevious] = useState(admin);
+  const [visible, setVisible] = useState(false);
+  if (admin !== previous) {
+    setPrevious(admin);
+    setVisible(session.isAdmin && previous !== ""); // whoever opened the room knows
+  }
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setTimeout(() => setVisible(false), 8000);
+    return () => clearTimeout(timer);
+  }, [visible]);
+
+  return (
+    <p id="notice" role="status">
+      {visible && t("nowAdmin")}
+    </p>
   );
 }
 
