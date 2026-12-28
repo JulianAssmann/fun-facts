@@ -3,7 +3,8 @@
 
 export const MAX_PLAYERS = 12;
 export const MAX_ROUNDS = 24;
-export const MAX_QUESTION = 120;
+/** Far more than a question needs. It only keeps the shared state small enough to send. */
+export const MAX_QUESTION = 1000;
 export const MAX_NAME = 16;
 
 /** Identifies a player for as long as their tab stays open. */
@@ -82,7 +83,7 @@ export const isId = (value: unknown): value is PlayerId => typeof value === "str
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 export const cleanText = (value: unknown, max: number): string =>
-  typeof value === "string" ? value.replace(/\p{C}/gu, "").trim().slice(0, max) : "";
+  typeof value === "string" ? value.replace(/\s+/g, " ").replace(/\p{C}/gu, "").trim().slice(0, max) : "";
 export const cleanLook = (value: unknown): number => (isInt(value, 1e7) ? value : 0);
 
 const isIdList = (value: unknown): value is PlayerId[] =>

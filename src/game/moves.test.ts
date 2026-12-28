@@ -94,3 +94,19 @@ test("latecomers get in once", () => {
   assert.deepEqual(moves.letIn(game, CEM), { players: [ANA, BEN, CEM] });
   assert.equal(moves.letIn(game, BEN), null);
 });
+
+test("answers changed after placing count in the reveal", () => {
+  let game = liningUp();
+  game = play(game, moves.placeName(game, BEN, 0, 5));
+  const changed = moves.withAnswers(
+    game,
+    new Map([
+      [BEN, 20],
+      [CEM, 1],
+    ]),
+  );
+  assert.equal(changed.entries[BEN]?.answer, 20);
+  assert.equal(changed.entries[CEM]?.answer, undefined, "not placed yet, so it stays secret");
+  assert.equal(game.entries[BEN]?.answer, 5, "the original is untouched");
+  assert.equal(changed.version, game.version, "nobody is interrupted");
+});

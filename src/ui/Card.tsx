@@ -7,6 +7,7 @@ import type { View } from "./view";
 /** The white card: progress, the question, and what to fill in. */
 export function Card({ view }: { view: View }) {
   const { session, phase, game } = view;
+  const text = title(view);
   const inGame = phase !== "lobby" && phase !== "waiting";
   const hasQuestion = phase === "answer" || phase === "place" || phase === "adjust" || phase === "reveal";
   const canSetRounds = session.isAdmin && (phase === "lobby" || phase === "ask");
@@ -22,15 +23,18 @@ export function Card({ view }: { view: View }) {
       </div>
       {inGame && <Progress view={view} />}
       {hasQuestion && <p id="by">{view.iAsk ? t("questionMine") : t("questionFrom", { name: view.askerName })}</p>}
-      <p id="q" className="big" key={title(view)}>
-        {title(view)}
+      <p id="q" className={titleSize(text)} key={text}>
+        {text}
       </p>
       {phase === "ask" && view.iAsk && <AskForm key={game.questionNo} session={session} />}
       {canSetRounds && <RoundPicker view={view} />}
-      {phase === "answer" && <AnswerForm key={game.questionNo} session={session} />}
+      {session.canAnswer && <AnswerForm key={game.questionNo} session={session} />}
     </section>
   );
 }
+
+/** Long questions get smaller type, and very long ones plain text. */
+const titleSize = ({ length }: string) => (length > 260 ? "text" : length > 110 ? "big long" : "big");
 
 function roundText({ phase, game, rounds }: View) {
   if (phase === "lobby") return t("lobby");

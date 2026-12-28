@@ -13,6 +13,11 @@ export interface Presence {
   look: number;
   /** The key of the question they have answered, never the answer itself. */
   answered: string | null;
+  /**
+   * The answer of someone whose name is in the line. It can still change until the reveal. It isn't part of the
+   * game, because changing the game would interrupt whoever is moving a name.
+   */
+  placedAnswer: number | null;
   away: 1 | null;
   preview: Preview | null;
   game: Game | null;

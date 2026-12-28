@@ -30,7 +30,7 @@ All texts are in `src/i18n/translations.json`. The first language in the file is
 - **Add a language:** copy the whole `en` block, give it a new language code such as `fr`, and translate the texts. `_name` is what the language menu shows. No code changes are needed, but the tests make sure that every language has all the texts.
 - **Singular and plural:** keys ending in `.one` and `.other` are picked by number.
 
-Your group writes its own questions, so those are not translated. The ready-made suggestions are in the `ideas` list of each language. Add, change or remove entries as you like, up to 120 characters each. Every question must have a number as its answer.
+Your group writes its own questions, so those are not translated. The ready-made suggestions are in the `ideas` list of each language. Add, change or remove entries as you like. Every question must have a number as its answer.
 
 ## Lobby and admin
 
@@ -51,7 +51,7 @@ Browsers connect to each other with WebRTC, through [PeerJS](https://peerjs.com)
 - **Introductions:** browsers find each other through PeerJS's free public server. It offers no uptime guarantee. To run your own, install the npm package `peer` and enter its address in `src/config.ts`.
 - **Networks:** strict company networks and some VPNs block WebRTC. A phone on mobile data is the usual way round.
 - **Privacy:** PeerJS's server, its relay servers and Google's STUN server see players' IP addresses, and players' browsers can see each other's. Without a password, anyone with an invite link can join.
-- **Trust:** answers stay on your device until you place your name. After that they are hidden on screen, but a determined player could find them in the browser's developer tools.
+- **Trust:** answers stay on your device until you place your name, and you can change yours until the reveal starts. After that they are hidden on screen, but a determined player could find them in the browser's developer tools.
 
 ## The code
 

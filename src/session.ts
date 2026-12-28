@@ -33,6 +33,8 @@ export interface Person {
   /** Their page is in the background. */
   away: boolean;
   answered: boolean;
+  /** Their current answer, once their name is in the line. */
+  placedAnswer: number | null;
   preview: Preview | null;
 }
 
@@ -106,7 +108,8 @@ export class Session {
   get people(): Person[] {
     const others = new Map<PlayerId, Person & { updatedAt: number }>();
     for (const { isThisPage, presence, updatedAt } of this.#peers) {
-      const { id, name, look, away, answered, preview } = presence;
+      const { id, name, look, away, answered, placedAnswer, preview } = presence;
+      const hasAnswered = answered === questionKey(this.game);
       if (isThisPage || !isId(id) || id === this.me) continue;
       const known = others.get(id); // a reloaded page can briefly show up twice
       if (known && known.updatedAt >= updatedAt) continue;
@@ -116,7 +119,8 @@ export class Session {
         name: cleanText(name, MAX_NAME),
         look: cleanLook(look),
         away: Boolean(away),
-        answered: this.game.phase === "answer" && answered === questionKey(this.game),
+        answered: this.game.phase === "answer" && hasAnswered,
+        placedAnswer: hasAnswered && Number.isFinite(placedAnswer) ? Number(placedAnswer) : null,
         preview: isRecord(preview) ? { version: Number(preview.version), index: Number(preview.index) } : null,
         updatedAt,
       });
@@ -128,6 +132,7 @@ export class Session {
       look: this.look,
       away: false,
       answered: this.hasAnswered,
+      placedAnswer: this.#placedAnswer,
       preview: null,
     };
     return [self, ...[...others.values()].sort((a, b) => (a.id < b.id ? -1 : 1))];
@@ -240,8 +245,25 @@ export class Session {
     this.#play(moves.withdrawQuestion(this.game));
   }
 
+  /** Answers can change until the reveal, but only those who answered in time take part in the line-up. */
+  get canAnswer() {
+    const { phase, entries } = this.game;
+    return phase === "answer" || ((phase === "place" || phase === "adjust") && this.me in entries);
+  }
+
+  get #placedAnswer(): number | null {
+    const isPlaced = this.game.entries[this.me]?.answer !== undefined;
+    return isPlaced && this.answer && this.hasAnswered ? this.answer.value : null;
+  }
+
+  /** Everyone's latest answers count, not those from when they placed their name. */
+  get #upToDateGame() {
+    const answers = this.people.flatMap((p) => (p.placedAnswer === null ? [] : [[p.id, p.placedAnswer] as const]));
+    return moves.withAnswers(this.game, new Map(answers));
+  }
+
   giveAnswer(value: number) {
-    if (this.game.phase !== "answer") return;
+    if (!this.canAnswer) return;
     this.answer = { key: questionKey(this.game), value };
     this.#changed();
   }
@@ -266,11 +288,11 @@ export class Session {
 
   placeName() {
     if (!this.isMyTurn || this.preview === null || !this.answer || !this.hasAnswered) return;
-    this.#play(moves.placeName(this.game, this.me, this.preview, this.answer.value));
+    this.#play(moves.placeName(this.#upToDateGame, this.me, this.preview, this.answer.value));
   }
 
   skipTurn() {
-    if (!this.isMyTurn) this.#play(moves.skipTurn(this.game));
+    if (!this.isMyTurn) this.#play(moves.skipTurn(this.#upToDateGame));
   }
 
   nextRound() {
@@ -328,6 +350,7 @@ export class Session {
       name: this.displayName,
       look: this.look,
       answered: this.hasAnswered ? questionKey(this.game) : null,
+      placedAnswer: this.#placedAnswer,
       away: document.hidden ? 1 : null,
       preview: this.isMyTurn && this.preview !== null ? { version: this.game.version, index: this.preview } : null,
       game: this.#synced ? this.game : null,

@@ -99,6 +99,18 @@ export function placeName(game: Game, id: PlayerId, index: number, answer: numbe
   return afterLastTurn(game, game.order, line, entries);
 }
 
+/** The game with the latest answers of players who changed theirs after placing their name. */
+export function withAnswers(game: Game, answers: Map<PlayerId, number>): Game {
+  const entries = Object.fromEntries(
+    Object.entries(game.entries).map(([id, entry]) => {
+      const answer = answers.get(id);
+      const isPlaced = entry.answer !== undefined;
+      return [id, isPlaced && answer !== undefined ? { ...entry, answer } : entry];
+    }),
+  );
+  return { ...game, entries };
+}
+
 /** The player whose turn it is has gone. */
 export function skipTurn(game: Game): Change {
   const id = turnOf(game);

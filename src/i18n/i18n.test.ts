@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
-import { MAX_QUESTION } from "../game/state";
 import { questionIdeas, setLanguage, t } from ".";
 import translations from "./translations.json";
 
@@ -20,10 +19,10 @@ test.each(Object.entries(others))("%s has the same texts and placeholders as the
   }
 });
 
-test("suggested questions fit the field and don't repeat", () => {
+test("suggested questions are short and don't repeat", () => {
   for (const { ideas } of Object.values(translations)) {
     assert.equal(new Set(ideas).size, ideas.length);
-    for (const idea of ideas) assert.ok(idea.length <= MAX_QUESTION, idea);
+    for (const idea of ideas) assert.ok(idea.length <= 120, idea);
   }
 });
 

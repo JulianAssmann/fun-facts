@@ -42,3 +42,10 @@ test("all pages agree on the newest state", () => {
   assert.equal(Math.sign(compare(a, b)), -Math.sign(compare(b, a)));
   assert.equal(compare(a, { ...a }), 0);
 });
+
+test("long questions survive, and line breaks become spaces", () => {
+  const question = "Wie viele ".repeat(80).trim() + "?";
+  const base: Game = { ...newGame(), phase: "answer", players: ["paaaaaaaa"] };
+  assert.equal(sanitize({ ...base, question })?.question, question);
+  assert.equal(sanitize({ ...base, question: "Wie\nviele?" })?.question, "Wie viele?");
+});
