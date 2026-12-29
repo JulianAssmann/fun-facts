@@ -17,6 +17,29 @@ after(async () => {
   await browser?.close();
   await server?.close();
 });
+
+test("practice uses the placement board with one moving target", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  t.after(() => page.close());
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.click(".welcome button.link");
+  const board = page.locator("#practiceBoard.lineBoard");
+  const mine = board.locator(".mine");
+  await mine.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const from = await mine.boundingBox();
+  const first = await board.locator(".tag").first().boundingBox();
+  const x = from.x + from.width / 2;
+  await page.mouse.move(x, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, first.y + first.height - 2);
+  await board.locator(".dropTarget").waitFor();
+  await page.mouse.up();
+  await board.locator(".dropTarget").waitFor({ state: "detached" });
+  await page.click(".demoActions .primary");
+  await board.locator(".right").waitFor();
+});
+
 for (const n of [2, 4, 8, 12])
   test(n + " players complete a round and retain the same score", async (t) => {
     const ps = [],
