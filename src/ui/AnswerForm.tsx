@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { parseAnswer } from "../game/answers";
-import { formatNumber, t } from "../i18n";
+import { PrivateNumber } from "./PrivateNumber";
+import { currentLanguage, t } from "../i18n";
 import type { Session } from "../session";
 
 /** The field for a secret answer. Once it is locked in, the answer itself takes its place. */
@@ -13,7 +14,9 @@ export function AnswerForm({ session }: { session: Session }) {
     return (
       <div id="answered">
         <span>{t("answerLabel")}</span>
-        <strong id="mine">{formatNumber(locked.value)}</strong>
+        <strong id="mine">
+          <PrivateNumber value={locked.value} />
+        </strong>
         <button id="edit" type="button" onClick={() => setEditing(true)}>
           {t("change")}
         </button>
@@ -46,7 +49,7 @@ function AnswerField({ session, editing, onDone }: FieldProps) {
   };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    const value = parseAnswer(text);
+    const value = parseAnswer(text, currentLanguage());
     if (value === null) {
       setInvalid(true);
       field.current?.focus();
@@ -74,7 +77,15 @@ function AnswerField({ session, editing, onDone }: FieldProps) {
         {t("answerLock")}
       </button>
       {editing && (
-        <button id="keep" type="button" className="link" onClick={onDone}>
+        <button
+          id="keep"
+          type="button"
+          className="link"
+          onClick={() => {
+            session.drafts.answer = String(session.answer?.value ?? "");
+            onDone();
+          }}
+        >
           {t("cancel")}
         </button>
       )}
