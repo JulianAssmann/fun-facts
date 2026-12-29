@@ -14,6 +14,7 @@ import type { View } from "./view";
 export const TRAY = 950;
 /** Pixels from the edge where dragging starts to scroll. */
 const EDGE = 40;
+const DRAG_LIFT = "scale(.83) rotate(-2deg)";
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 export function Board({ view }: { view: View }) {
@@ -62,6 +63,8 @@ interface BoardProps {
   revision: number;
   size: number;
   practice?: boolean;
+  /** A fictional peer's drag preview in the tutorial only; never grants control. */
+  scriptedDrag?: PlayerId;
 }
 
 /** Keep the same DOM nodes throughout a gesture so touch and keyboard focus follow the moving name. */
@@ -75,6 +78,7 @@ export function PlacementBoard({
   revision,
   size,
   practice = false,
+  scriptedDrag,
 }: BoardProps) {
   const board = useRef<HTMLDivElement>(null);
   const tags = useRef(new Map<PlayerId, HTMLElement>());
@@ -104,7 +108,7 @@ export function PlacementBoard({
       target.current.style.height = tag.offsetHeight + "px";
     }
     const offset = drag.current.y - board.current.getBoundingClientRect().top - tag.offsetTop - tag.offsetHeight / 2;
-    tag.style.transform = `translateY(${offset}px) scale(.83) rotate(-2deg)`;
+    tag.style.transform = `translateY(${offset}px) ${DRAG_LIFT}`;
   };
 
   /** The position in the line at this height, or null while the name is still below it. */
@@ -124,12 +128,22 @@ export function PlacementBoard({
       const before = positions.current.get(id);
       const isDragged = drag.current !== null && id === me;
       if (before !== undefined && before !== tag.offsetTop && !isDragged && !calm.matches) {
-        const from = { transform: `translateY(${before - tag.offsetTop}px)` };
-        tag.animate([from, { transform: "none" }], { duration: 170, easing: "ease-out" });
+        const scripted = id === scriptedDrag;
+        const from = { transform: `translateY(${before - tag.offsetTop}px)${scripted ? " " + DRAG_LIFT : ""}` };
+        tag.animate([from, { transform: scripted ? DRAG_LIFT : "none" }], {
+          duration: scripted ? 300 : 170,
+          easing: "ease-out",
+        });
       }
     }
     positions.current = new Map([...tags.current].map(([id, tag]) => [id, tag.offsetTop]));
     follow();
+    // The same gap indicator follows the fictional peer's preview, without pointer events.
+    const scripted = scriptedDrag && tags.current.get(scriptedDrag);
+    if (scripted && target.current) {
+      target.current.style.top = scripted.offsetTop + "px";
+      target.current.style.height = scripted.offsetHeight + "px";
+    }
   });
 
   // The pointer can leave the name while dragging, so the whole window listens.
@@ -184,7 +198,9 @@ export function PlacementBoard({
       data-density={size > 8 ? "small" : size > 5 ? "medium" : "large"}
       ref={board}
     >
-      {dragging && preview !== null && <div ref={target} className="dropTarget" aria-hidden="true" />}
+      {((dragging && preview !== null) || scriptedDrag) && (
+        <div ref={target} className="dropTarget" aria-hidden="true" />
+      )}
       <span className="srOnly" aria-live="polite">
         {[...items]
           .sort((a, b) => a.order - b.order)
@@ -209,7 +225,7 @@ export function PlacementBoard({
               };
             }}
             aria-hidden={!isMe || !move || undefined}
-            className={`tag ${kind} ${isMe && dragging ? "drag" : ""}`}
+            className={`tag ${kind} ${id === scriptedDrag ? "drag scriptedDrag" : isMe && dragging ? "drag" : ""}`}
             style={style}
             {...handles}
           >

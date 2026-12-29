@@ -218,6 +218,22 @@
 #practiceBoard:has(.tray)::before {
   bottom: 104px;
 }
+/* Lift the example peer just like a real dragged name. Drop back to the slot on release. */
+#practiceBoard .tag.ghost {
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out;
+}
+#practiceBoard .tag.scriptedDrag {
+  opacity: 1;
+  transform: scale(0.83) rotate(-2deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #practiceBoard .tag.ghost {
+    transition: none;
+  }
+}
 #practiceBoard .tag.mine {
   outline-width: 3px;
 }
