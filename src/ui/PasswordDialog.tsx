@@ -14,9 +14,13 @@ interface Props {
 export function PasswordDialog({ open, onSubmit, onCancel }: Props) {
   const field = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState(false);
   const joining = !onCancel;
 
   useEffect(() => {
+    setVisible(false);
+    setError(false);
     if (open) field.current?.focus();
   }, [open]);
 
@@ -28,8 +32,13 @@ export function PasswordDialog({ open, onSubmit, onCancel }: Props) {
       return;
     }
     setBusy(true);
-    await onSubmit(password);
-    setBusy(false);
+    try {
+      await onSubmit(password);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -41,6 +50,7 @@ export function PasswordDialog({ open, onSubmit, onCancel }: Props) {
         {!joining && <p id="gatel">{t("passwordChoose")}</p>}
         <input
           id="pass"
+          type={visible ? "text" : "password"}
           ref={field}
           maxLength={80}
           autoComplete="off"
@@ -48,6 +58,11 @@ export function PasswordDialog({ open, onSubmit, onCancel }: Props) {
           spellCheck={false}
           aria-labelledby="dlg-title"
         />
+        <label>
+          <input type="checkbox" checked={visible} onChange={() => setVisible(!visible)} />
+          {t("showPw")}
+        </label>
+        {error && <p role="alert">{t("pwError")}</p>}
         <div className="buttons end">
           {!joining && (
             <button id="cancel" className="outline" type="button" onClick={onCancel}>

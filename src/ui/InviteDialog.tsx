@@ -1,3 +1,4 @@
+import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import type { RoomAccess } from "../net/access";
@@ -38,7 +39,24 @@ export function InviteDialog({ session, access, open, onClose, onProtect }: Prop
         {t("inviteTitle")}
       </h2>
       <p id="sharel">{t(access.isOwn ? "inviteTextLocked" : "inviteText")}</p>
+      <QRCodeSVG value={access.link} marginSize={4} size={208} title={t("qrLabel")} />
+      <code>{access.code}</code>
       <div className="stack">
+        {typeof navigator.share === "function" && (
+          <button
+            type="button"
+            className="outline"
+            onClick={async () => {
+              try {
+                await navigator.share({ title: "Fun Facts", url: access.link });
+              } catch (err) {
+                if (!(err instanceof DOMException && err.name === "AbortError")) setResult("inviteManual");
+              }
+            }}
+          >
+            {t("shareNative")}
+          </button>
+        )}
         <button id="copy" className="big primary" type="button" onClick={copy}>
           {t(result ?? "invite")}
         </button>

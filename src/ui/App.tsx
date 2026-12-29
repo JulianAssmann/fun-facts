@@ -3,6 +3,7 @@ import { rating } from "../game/scoring";
 import { currentLanguage, onLanguageChange } from "../i18n";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
+import { Welcome, Rules } from "./Welcome";
 import { Actions, Latecomers } from "./Actions";
 import { Board } from "./Board";
 import { Card } from "./Card";
@@ -44,7 +45,9 @@ export function App({ session, access, connect }: Props) {
   return (
     <>
       <Header session={session} />
-      {session.isBanned ? (
+      {access && !access.code ? (
+        <Welcome session={session} access={access} />
+      ) : session.isBanned ? (
         <Removed access={access} />
       ) : locked ? (
         <PasswordDialog open onSubmit={enter} />
@@ -80,6 +83,7 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
       />
       <main>
         <Card view={view} />
+        {view.phase === "lobby" && <Rules session={session} firstVisit />}
         <p id="say" aria-live="polite">
           {hint(view)}
         </p>
