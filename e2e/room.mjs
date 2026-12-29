@@ -69,18 +69,27 @@ for (const n of [2, 4, 8, 12])
         localStorage.setItem("funfacts-settings", JSON.stringify({ name: "Guest " + (i + 1) }));
       }, i);
       await p.exposeFunction("rpc", (...args) => rpc(i, ...args));
-      await p.goto(server.resolvedUrls.local[0] + "#browser" + n);
+      await p.goto(server.resolvedUrls.local[0] + (i === n ? "?screen=1" : "") + "#browser" + n);
       return p;
     }
     const a = await add(0);
     await a.waitForSelector("#many");
     await Promise.all(Array.from({ length: n - 1 }, (_, i) => add(i + 1)));
+    const display = n === 2 ? await add(n) : null;
+    if (display) {
+      await display.waitForSelector(".tvInvite");
+      await display.locator(".tvCrew > div").filter({ hasText: "Guest 1" }).locator(".tvAdmin").waitFor();
+      assert.equal(await display.locator(".tvBar .tvAdmin").count(), 0);
+      await display.waitForFunction(() => document.querySelectorAll(".tvCrew strong").length === 2);
+      assert.equal(await a.locator("#crew button").count(), n);
+      await a.click(".gameOptions input");
+    }
     await a.waitForFunction((n) => document.querySelectorAll("#crew button").length === n, n);
     await a.click("#go");
     await a.fill("#idea", "How many countries?");
     await a.click("#suggest");
     await Promise.all(
-      ps.map(async (p, i) => {
+      ps.slice(0, n).map(async (p, i) => {
         await p.fill("#num", String(n - i));
         await p.click("#lock");
       }),
@@ -94,10 +103,23 @@ for (const n of [2, 4, 8, 12])
     }
     await a.waitForSelector(".mine");
     await a.click("#go");
+    if (display) {
+      await display.waitForSelector(".tvLine b");
+      await display.waitForFunction(() => document.querySelectorAll(".tvLine b").length === 2);
+      assert.deepEqual(await display.locator(".tvLine b").allTextContents(), ["?", "?"]);
+      await a.click("#go");
+      await a.click(".reactBar button:first-child");
+      await display.waitForSelector(".cheers");
+      assert.deepEqual(await display.locator(".tvLine b").allTextContents(), ["?", "1"]);
+      await a.click("#go");
+      await a.click("#go");
+      await display.waitForSelector(".hit");
+      assert.deepEqual(await display.locator(".tvLine b").allTextContents(), ["2", "1"]);
+    }
     await a.waitForSelector("#go");
     await a.click("#go");
     await Promise.all(
-      ps.map(async (p) => {
+      ps.slice(0, n).map(async (p) => {
         await p.waitForFunction(() => JSON.parse(sessionStorage.getItem("funfacts-session")).game.phase === "ask");
         const game = await p.evaluate(() => JSON.parse(sessionStorage.getItem("funfacts-session")).game);
         assert.equal(game.history[0][0], n);

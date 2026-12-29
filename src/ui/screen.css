@@ -1,0 +1,218 @@
+.screen {
+  background: #301912;
+  color: #fff4db;
+  min-height: 100dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(16px, 2.7vmin, 36px);
+  padding: 3vh 5vw 6vh;
+  --ink: #ffce40;
+  --gold: #ffce40;
+}
+.tvBar,
+.stage,
+.tvCrew,
+.tvLine > div {
+  display: flex;
+  align-items: center;
+}
+.tvBar {
+  gap: 3vw;
+  padding-bottom: 2vh;
+  border-bottom: 2px solid #674235;
+}
+.tvBar h1 {
+  margin-right: auto;
+  font-size: 1.75em;
+  color: var(--gold);
+}
+.tvAdmin {
+  color: var(--gold);
+  font-weight: 600;
+}
+.tvBar select {
+  font: inherit;
+  font-size: 0.75em;
+  color: inherit;
+  background: #301912;
+  border: 2px solid #987666;
+  border-radius: 20em;
+  padding: 0.35em 0.75em;
+}
+.tvBar strong,
+.tvInvite {
+  background: var(--gold);
+  color: #28150f;
+}
+.tvBar strong {
+  padding: 0.35em 1em;
+  border-radius: 30em;
+}
+.stage {
+  flex: 1;
+  justify-content: center;
+  gap: 6vw;
+  text-align: center;
+  padding-top: 3vh;
+}
+.tvInvite {
+  padding: 1.3em 1.3em 1em;
+  border-radius: 1.3em;
+  box-shadow: 0 0.4em #bf6821;
+}
+.tvInvite svg {
+  width: 32vmin;
+  height: auto;
+  border-radius: 0.75em;
+  display: block;
+}
+.tvInvite strong {
+  display: block;
+  letter-spacing: 0.08em;
+  font-size: 1.4em;
+  margin-top: 0.4em;
+}
+.gallery {
+  flex: 1;
+}
+.screen h2 {
+  color: var(--gold);
+  font-size: clamp(28px, 6.6vmin, 110px);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-height: 34vh;
+  overflow: auto;
+}
+.screen p {
+  margin: 0.5em 0;
+  font-size: 1.25em;
+  text-wrap: balance;
+}
+.tvCrew {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4vh 1vw;
+  margin-top: 8vh;
+}
+.tvCrew > div {
+  width: 29%;
+  font-size: 1.25em;
+  overflow-wrap: anywhere;
+}
+.tvCrew .creature {
+  height: 16vmin;
+  margin-bottom: 0.35em;
+}
+.tvCrew.crowded {
+  margin-top: 5vh;
+  gap: 3vh 0.5vw;
+}
+.tvCrew.crowded > div {
+  width: 23%;
+  font-size: 1em;
+}
+.tvCrew.crowded .creature {
+  height: 10vmin;
+}
+.tvCrew small {
+  display: block;
+}
+.tvQuestion {
+  width: 40%;
+  text-align: left;
+}
+.tvQuestion h2 {
+  margin: 0.35em 0 0.6em;
+}
+.tvLine {
+  width: 48%;
+  display: grid;
+  gap: 0.45em;
+}
+.tvLine > strong {
+  font-size: 0.85em;
+  color: #e3c9b9;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tvLine > div {
+  border-radius: 0.7em;
+  padding: 0 0.7em;
+  background: var(--card);
+  color: var(--cink);
+  gap: 0.6em;
+  height: min(8vh, 4em);
+  font-size: 1.3em;
+}
+.tvLine .creature {
+  width: 5vmin;
+  flex: none;
+}
+.tvLine strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tvLine span:not(.creature) {
+  margin-left: auto;
+  font-weight: bold;
+}
+.tvLine b {
+  overflow-wrap: anywhere;
+}
+.tvLine .moving {
+  background: var(--gold);
+  transform: translateX(-1em);
+}
+.tvLine .hit {
+  background: #96f4d0;
+}
+.tvLine .miss {
+  background: #ff9978;
+  transform: translateX(1em);
+}
+.tvLine.crowded {
+  gap: 0.35vh;
+}
+.tvLine.crowded > div {
+  height: 5.2vh;
+  font-size: 1em;
+}
+.tvLine.crowded .creature {
+  width: 3.75vmin;
+}
+.celebrate .creature {
+  animation: hop 0.65s ease infinite alternate;
+}
+.celebrate:nth-child(even) .creature {
+  animation-delay: -0.4s;
+}
+@keyframes hop {
+  to {
+    transform: translateY(-1em) rotate(5deg);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .stage {
+    flex-direction: column;
+  }
+  .tvQuestion,
+  .tvLine {
+    width: 94%;
+    text-align: center;
+  }
+  .tvBar {
+    flex-wrap: wrap;
+    font-size: 0.85em;
+  }
+  .tvBar select {
+    font-size: 1em;
+  }
+  .tvCrew .creature {
+    height: 10vmin;
+  }
+}
+.screen .cheers {
+  top: 14%;
+}

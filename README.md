@@ -44,6 +44,12 @@ Enable step-by-step reveals to let the asker or admin show each number and then 
 
 The recap uses rounds revealed in this tab, so late arrivals may see fewer highlights. Downloading the scorecard saves only points. A rematch rotates the asker, keeps the settings and starts a fresh recap.
 
+## Shared display and feedback
+
+Open **TV view** in the web lobby and put the new tab on a shared screen. Or open the room URL with `?screen=1` before the hash. Scan the lobby QR code with a phone to take a seat. The screen uses its own tab identity, never plays, and waits for a player to administer the game. Like every connected tab it receives the room state, so use trusted devices.
+
+In **Effects**, turn on short card sounds and vibration on supported devices, or turn off reactions. During the reveal you can react to the latest number. Reactions expire after a couple of seconds. The game follows your system's reduced motion preference.
+
 ## Lobby and admin
 
 Whoever opens a room is its admin. Everyone gathers in the lobby until the admin starts the game, and then the room is closed. People who arrive later wait for the next game, unless the admin lets them in. Between games everyone is back in the lobby. Under **Verwalten** (Manage), the admin can put someone else in charge or remove a player. If the admin leaves, any player can take over.

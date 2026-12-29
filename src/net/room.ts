@@ -9,6 +9,9 @@ export interface Preview {
 /** What each player shares with everyone. */
 export interface Presence {
   id: PlayerId;
+  spectator: boolean;
+  reaction: { key: string; icon: string; target: string } | null;
+  picks: Record<string, number> | null;
   name: string;
   look: number;
   /** The key of the question they have answered, never the answer itself. */

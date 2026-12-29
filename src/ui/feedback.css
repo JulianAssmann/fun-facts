@@ -1,0 +1,90 @@
+.extras,
+.reactBar,
+.reactBar > div:not(.cheers),
+.cheers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.extras {
+  align-items: flex-start;
+  gap: 4px 24px;
+  font-weight: 600;
+}
+.extras a,
+.extras summary,
+.extras label {
+  color: inherit;
+  cursor: pointer;
+  line-height: 44px;
+}
+.extras label {
+  display: flex;
+  gap: 8px;
+  font-weight: 400;
+}
+.extras input {
+  width: 20px;
+  accent-color: var(--good);
+}
+.reactBar button {
+  background: var(--card);
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  font-size: 23px;
+}
+.reactBar button:disabled {
+  opacity: 0.55;
+}
+.cheers {
+  position: fixed;
+  top: 10%;
+  left: 5%;
+  right: 5%;
+  pointer-events: none;
+  z-index: 5;
+}
+.cheers span {
+  padding: 8px 14px;
+  border: 2px solid var(--cink);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--cink);
+  font-weight: 600;
+  animation: floatIn 0.25s ease-out;
+}
+@keyframes floatIn {
+  from {
+    transform: translateY(25px) rotate(5deg);
+    opacity: 0;
+  }
+}
+#crew .blink,
+.screen .blink {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: blink 5s infinite;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+.ponder .creature {
+  animation: ponder 3s ease-in-out infinite alternate;
+  transform-origin: bottom;
+}
+@keyframes ponder {
+  50%,
+  100% {
+    transform: rotate(-5deg);
+  }
+}

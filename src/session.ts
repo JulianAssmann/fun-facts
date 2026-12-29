@@ -66,7 +66,41 @@ const newId = (): PlayerId =>
     .toString(36)
     .padStart(8, "0");
 
+export const reactions = ["😮", "😂", "👏", "💛"] as const;
 export class Session {
+  spectator = false;
+  #reaction: { key: string; icon: string; target: string } | null = null;
+  react(icon: string) {
+    const target = [...(this.reveal?.shown ?? [])].at(-1);
+    if (!target || this.spectator || this.#reaction || !this.isPlaying || !reactions.some((r) => r === icon)) return;
+    this.#reaction = { key: questionKey(this.game), icon, target };
+    this.#changed();
+    setTimeout(() => {
+      this.#reaction = null;
+      this.#changed();
+    }, 2100);
+  }
+  get reacting() {
+    return !!this.#reaction;
+  }
+  get cheers() {
+    const shown = this.reveal?.shown;
+    if (!shown?.size) return [];
+    const peers = this.#peers.filter((p) => !p.isThisPage).map((p) => p.presence);
+    return [...peers, { id: this.me, reaction: this.#reaction }].flatMap(({ id, reaction }) => {
+      if (
+        !isId(id) ||
+        !this.game.players.includes(id) ||
+        !isRecord(reaction) ||
+        reaction.key !== questionKey(this.game) ||
+        !isId(reaction.target) ||
+        !shown.has(reaction.target)
+      )
+        return [];
+      const icon = reactions.find((r) => r === reaction.icon);
+      return icon ? [{ id, icon, target: reaction.target }] : [];
+    });
+  }
   game = newGame();
   me = newId();
   name = "";
@@ -172,7 +206,8 @@ export class Session {
     for (const { isThisPage, presence, updatedAt } of this.#peers) {
       const { id, name, look, away, answered, passed, preview } = presence;
       const hasAnswered = answered === questionKey(this.game);
-      if (isThisPage || !isId(id) || id === this.me || this.game.banned.includes(id)) continue;
+      if (presence.spectator === true || isThisPage || !isId(id) || id === this.me || this.game.banned.includes(id))
+        continue;
       const known = others.get(id); // a reloaded page can briefly show up twice
       if (known && known.updatedAt >= updatedAt) continue;
       others.set(id, {
@@ -197,7 +232,7 @@ export class Session {
       passed: this.passed,
       preview: null,
     };
-    return [self, ...[...others.values()].sort((a, b) => (a.id < b.id ? -1 : 1))];
+    return [...(this.spectator ? [] : [self]), ...[...others.values()].sort((a, b) => (a.id < b.id ? -1 : 1))];
   }
 
   /** The players of the running game who are here; in the lobby that is everyone. */
@@ -223,7 +258,7 @@ export class Session {
 
   /** False for someone who arrived after the start. */
   get isPlaying() {
-    return !this.game.players.length || this.game.players.includes(this.me);
+    return !this.spectator && (!this.game.players.length || this.game.players.includes(this.me));
   }
 
   get isSynced() {
@@ -265,7 +300,7 @@ export class Session {
   // ---------- moves
 
   #play(command: Command) {
-    if (this.status !== "connected" || this.isBanned) return;
+    if (this.spectator || this.status !== "connected" || this.isBanned) return;
     this.rejected = false;
     if (this.#coordinator) {
       this.#coordinator.submit(command);
@@ -434,7 +469,9 @@ export class Session {
     this.#save(this);
     const presence = {
       id: this.isBanned ? "" : this.me, // without an id, nobody lists them
-      name: this.displayName,
+      spectator: this.spectator,
+      reaction: this.#reaction,
+      name: this.spectator ? "" : this.displayName,
       look: this.look,
       answered: this.hasAnswered ? questionKey(this.game) : null,
       picks: this.game.phase === "reveal" ? this.picks : null,
@@ -457,6 +494,7 @@ export class Session {
     this.#archive();
     this.#trackAbsence();
     if (this.#coordinator) {
+      this.#coordinator.seatHost();
       this.#notify();
       return;
     }

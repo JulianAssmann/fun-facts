@@ -9,20 +9,23 @@ import { SESSION_KEY, loadSettings, saveSettings, show } from "./shared";
 
 const access = new RoomAccess();
 
+const screen = new URLSearchParams(location.search).has("screen") && !!access.code;
+const storageKey = screen ? SESSION_KEY + "-screen" : SESSION_KEY;
 let lastSnapshot = "";
 const save = (session: Session) => {
   const data = { ...session.toJSON(), room: access.code };
   const key = JSON.stringify(data);
   if (key !== lastSnapshot) {
-    tabStorage.set(SESSION_KEY, data);
+    tabStorage.set(storageKey, data);
     lastSnapshot = key;
   }
-  saveSettings(session);
+  if (!screen) saveSettings(session);
 };
 const session = new Session(save);
+session.spectator = screen;
 loadSettings(session);
 
-const saved = recordFrom(tabStorage.get(SESSION_KEY));
+const saved = recordFrom(tabStorage.get(storageKey));
 session.restore(saved.room === access.code ? saved : { me: saved.me });
 // Tells apart guests who haven't entered a name.
 session.defaultName = `${t("guest")} ${10 + (parseInt(session.me.slice(-4), 36) % 90)}`;
