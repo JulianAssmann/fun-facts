@@ -37,10 +37,24 @@ test("the explainer teaches a private answer, placement, reveal and scoring", as
   const mine = board.locator(".mine");
   await mine.waitFor();
   await page.evaluate(() => document.fonts.ready);
-  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "•••"]);
+  // The asker goes first: the line is empty except for the current player.
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["•••"]);
   await mine.locator(".privateNumber").click();
   assert.equal(await mine.locator("b").innerText(), "8");
-  await mine.locator(".privateNumber").click();
+  await action.click();
+  await board.locator(".tag").filter({ hasText: "Alex" }).waitFor();
+  assert.equal(await board.locator(".tag").count(), 2);
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?"]);
+  await board.locator(".tag").filter({ hasText: "Sam" }).waitFor();
+  assert.equal(await board.locator(".tag").count(), 4);
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
+  assert.equal(await mine.count(), 0);
+  await action.click();
+  await demo.locator('[data-step="4"]').waitFor();
+  await mine.waitFor();
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "•••"]);
+  const stayLabel = await action.innerText();
+  // Only the first player gets a final move, with a dynamic drop target.
   const from = await mine.boundingBox();
   const first = await board.locator(".tag").first().boundingBox();
   const x = from.x + from.width / 2;
@@ -50,12 +64,13 @@ test("the explainer teaches a private answer, placement, reveal and scoring", as
   await board.locator(".dropTarget").waitFor();
   await page.mouse.up();
   await board.locator(".dropTarget").waitFor({ state: "detached" });
-  // Move down once to create an imperfect guess. All placements are valid.
+  assert.notEqual(await action.innerText(), stayLabel);
+  // Return to the original (imperfect) position and keep it.
   await mine.press("ArrowDown");
+  assert.equal(await action.innerText(), stayLabel);
   await action.click();
-  await demo.locator('[data-step="4"]').waitFor();
+  await demo.locator('[data-step="5"]').waitFor();
   assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
-  await action.click();
   await board.locator(".tag").filter({ hasText: "Sam" }).locator(".flip").waitFor();
   assert.equal(await board.locator(".flip").count(), 1);
   assert.equal(await board.locator(".tag").filter({ hasText: "Alex" }).locator("b").innerText(), "?");
@@ -63,15 +78,26 @@ test("the explainer teaches a private answer, placement, reveal and scoring", as
   await page.waitForFunction(() => document.querySelectorAll("#practiceBoard .right").length === 3);
   assert.equal(await demo.locator(".demoScore strong").innerText(), "3 / 4");
   await action.click();
-  await demo.locator('[data-step="5"]').waitFor();
+  await demo.locator('[data-step="6"]').waitFor();
   await demo.locator(".demoAgain").click();
+  await demo.locator('[data-step="4"]').waitFor();
+  await mine.press("ArrowUp");
+  assert.notEqual(await action.innerText(), stayLabel);
+  await action.click();
+  await page.waitForFunction(() => document.querySelectorAll("#practiceBoard .right").length === 4);
+  assert.equal(await demo.locator(".demoScore strong").innerText(), "4 / 4");
+  await action.click();
+  await demo.locator(".demoAgain").click();
+  // Back through the opening of the line to edit the answer.
+  await demo.locator(".demoBack").click();
   await demo.locator(".demoBack").click();
   // Equal values belong in the same correctly ordered sequence.
   await input.fill("5");
   await demo.locator("#practiceAnswer button").click();
-  await mine.press("ArrowUp");
-  await mine.press("ArrowUp");
   await action.click();
+  await board.locator(".tag").filter({ hasText: "Sam" }).waitFor();
+  await action.click();
+  assert.equal(await action.innerText(), stayLabel);
   await action.click();
   await page.waitForFunction(() => document.querySelectorAll("#practiceBoard .right").length === 4);
   assert.equal(await demo.locator(".demoScore strong").innerText(), "4 / 4");

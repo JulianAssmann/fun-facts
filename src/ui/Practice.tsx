@@ -6,7 +6,7 @@ import { parseAnswer } from "../game/answers";
 import { pauseAfter, revealAt } from "../game/reveal";
 import { currentLanguage, t } from "../i18n";
 import type { TextKey } from "../i18n";
-import { PlacementBoard, TRAY } from "./Board";
+import { PlacementBoard } from "./Board";
 
 const examples = [
   { id: "alex", name: "Alex", look: 4, answer: 12 },
@@ -14,38 +14,61 @@ const examples = [
   { id: "sam", name: "Sam", look: 17412, answer: 2 },
 ];
 const others = examples.map(({ id }) => id);
-type Step = 1 | 2 | 3 | 4 | 5;
-const titles: TextKey[] = ["demoAskTitle", "demoAnswerTitle", "demoPlaceTitle", "demoRevealTitle", "demoScoreTitle"];
+// The example peers guess independently of the player's secret answer.
+const initialLine = ["alex", "kim", "self", "sam"];
+const initialPosition = initialLine.indexOf("self");
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
+const titles: TextKey[] = [
+  "demoAskTitle",
+  "demoAnswerTitle",
+  "demoPlaceTitle",
+  "demoAdjustTitle",
+  "demoRevealTitle",
+  "demoScoreTitle",
+];
 
 export function Practice({ look, close }: { look: number; close: () => void }) {
   const [step, setStep] = useState<Step>(1);
   const [draft, setDraft] = useState("8");
   const [answer, setAnswer] = useState(8);
   const [invalid, setInvalid] = useState(false);
-  const [position, setPosition] = useState<number | null>(null);
+  // null means the first player has not started the line yet.
+  const [joined, setJoined] = useState<number | null>(null);
+  const [position, setPosition] = useState(initialPosition);
   const [revealStep, setRevealStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef<Step>(1);
 
   // A local, fictional round. No change to the actual room or its score.
   const round = useMemo(() => {
     const line = [...others];
-    if (position !== null) line.splice(position, 0, "self");
+    line.splice(position, 0, "self");
     const entries = Object.fromEntries([...examples, { id: "self", name: "", look: 0, answer }].map((p) => [p.id, p]));
     return { line, entries };
   }, [answer, position]);
   const reveal = revealAt(round, revealStep);
-  const revealing = step === 4 || step === 5;
+  const revealing = step >= 5;
+  const starting = step === 3 && joined === null;
+  const joining = step === 3 && joined !== null && joined < others.length;
+  const adjusting = step === 4;
+  const myTurn = starting || adjusting;
+  const boardOthers = step === 3 ? others.slice(0, joined ?? 0) : others;
+  const boardLine = step === 3 ? initialLine.filter((id) => id === "self" || boardOthers.includes(id)) : round.line;
   const done = revealing && reveal.stage === "done";
 
   useEffect(() => {
-    if (step !== 4 || !playing) return;
+    if (step !== 5) return;
     const pause = pauseAfter(round, revealStep);
     if (pause === null) return;
     const timer = setTimeout(() => setRevealStep((n) => n + 1), pause);
     return () => clearTimeout(timer);
-  }, [step, playing, round, revealStep]);
+  }, [step, round, revealStep]);
+
+  useEffect(() => {
+    if (!joining) return;
+    const timer = setTimeout(() => setJoined((n) => (n ?? 0) + 1), 850);
+    return () => clearTimeout(timer);
+  }, [joining, joined]);
 
   // Focus the new page, without jumping as numbers flip and points appear.
   useLayoutEffect(() => {
@@ -57,9 +80,10 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
   }, [step]);
 
   const go = (next: Step) => {
-    if (next !== 5) {
-      setPlaying(false);
-      setRevealStep(0);
+    if (next <= 4) setRevealStep(0);
+    if (next === 3) {
+      setJoined(null);
+      setPosition(initialPosition);
     }
     setInvalid(false);
     setStep(next);
@@ -72,49 +96,50 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
       return;
     }
     setAnswer(value);
-    setPosition(null);
     go(3);
   };
   const examplePlayers = examples.map((p) => ({
     ...p,
     look: colourOf(p.look) === colourOf(look) ? changePart(p.look, 1, 1) : p.look,
   }));
-  const items = [...examplePlayers, { id: "self", name: t("you"), look, answer }].map((p) => {
-    const shown = revealing && reveal.shown.has(p.id);
-    const mine = p.id === "self" && step === 3;
-    return {
-      ...p,
-      answer: shown || mine ? p.answer : null,
-      revealed: shown,
-      order: p.id === "self" && position === null ? TRAY : 2 * round.line.indexOf(p.id) + 1,
-      kind: revealing
-        ? reveal.counted.has(p.id)
-          ? "right"
-          : reveal.outliers.has(p.id)
-            ? "wrong"
-            : ""
-        : mine
-          ? position === null
-            ? "mine tray"
-            : "mine"
-          : "",
-    };
-  });
+  const items = [...examplePlayers, { id: "self", name: t("you"), look, answer }]
+    .filter((p) => boardLine.includes(p.id))
+    .map((p) => {
+      const shown = revealing && reveal.shown.has(p.id);
+      const mine = p.id === "self" && myTurn;
+      return {
+        ...p,
+        answer: shown || mine ? p.answer : null,
+        revealed: shown,
+        order: 2 * boardLine.indexOf(p.id) + 1,
+        kind: revealing
+          ? reveal.counted.has(p.id)
+            ? "right"
+            : reveal.outliers.has(p.id)
+              ? "wrong"
+              : ""
+          : mine
+            ? "mine"
+            : "",
+      };
+    });
 
   const message =
-    step === 4
-      ? !playing
-        ? t("demoAdjust")
-        : reveal.stage === "numbers"
-          ? t("revealing")
-          : reveal.stage === "outliers"
-            ? t("outOfLine", { n: reveal.outliers.size })
-            : reveal.stage === "counting"
-              ? t("counting")
-              : t("demoRevealDone", { points: reveal.counted.size, max: round.line.length })
-      : step === 5
+    step === 5
+      ? reveal.stage === "numbers"
+        ? t("revealing")
+        : reveal.stage === "outliers"
+          ? t("outOfLine", { n: reveal.outliers.size })
+          : reveal.stage === "counting"
+            ? t("counting")
+            : t("demoRevealDone", { points: reveal.counted.size, max: round.line.length })
+      : step === 6
         ? t("demoScoring")
-        : t(step === 1 ? "demoAsk" : step === 2 ? "demoAnswer" : "demoPlace");
+        : step === 4
+          ? t("demoAdjust")
+          : step === 3
+            ? t(starting ? "demoPlace" : joining ? "demoJoining" : "demoJoined")
+            : t(step === 1 ? "demoAsk" : "demoAnswer");
 
   return (
     <div className="practice" data-step={step}>
@@ -137,7 +162,7 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
         <h2 className="big" id="tutorial-title" ref={title} tabIndex={-1}>
           {t(titles[step - 1]!)}
         </h2>
-        <p className="demoHint" role={step === 4 ? "status" : undefined}>
+        <p className="demoHint" role={step === 3 || step === 5 ? "status" : undefined}>
           {message}
         </p>
         {step >= 3 && <p className="demoQuestion">{t("demoTitle")}</p>}
@@ -145,8 +170,8 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
       {step <= 2 && (
         <div className="demoExample">
           <div className="demoAsker">
-            <Creature look={examplePlayers[0]!.look} outlined />
-            <span>{t("questionFrom", { name: "Alex" })}</span>
+            <Creature look={look} outlined />
+            <span>{t("demoYourQuestion")}</span>
           </div>
           <strong className="big">{t("demoTitle")}</strong>
           {step === 2 && (
@@ -181,13 +206,27 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
               </strong>
             </div>
           )}
+          {step === 3 && (
+            <div className="turnQueue">
+              {starting && (
+                <span title={t("you")}>
+                  <Creature look={look} />
+                </span>
+              )}
+              {examplePlayers.slice(joined ?? 0).map((p) => (
+                <span key={p.id} title={p.name}>
+                  <Creature look={p.look} />
+                </span>
+              ))}
+            </div>
+          )}
           <PlacementBoard
             items={items}
-            others={others}
-            preview={position}
+            others={boardOthers}
+            preview={step === 3 ? boardLine.indexOf("self") : position}
             me="self"
-            move={step === 3 ? setPosition : undefined}
-            size={items.length}
+            move={myTurn ? (index) => setPosition(adjusting ? index : initialPosition) : undefined}
+            size={examples.length + 1}
             revision={step}
             practice
           />
@@ -201,13 +240,23 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
         )}
         {step === 2 && <p className="demoSecret">{t("demoSecret")}</p>}
         {step === 3 && (
+          <button
+            type="button"
+            className="primary big"
+            disabled={joining}
+            onClick={() => (starting ? setJoined(0) : go(4))}
+          >
+            {t(starting ? "placeFirst" : joining ? "demoJoiningButton" : "demoNext")}
+          </button>
+        )}
+        {step === 4 && (
           <>
             <button
               type="button"
               className="outline"
               aria-label={t("up")}
               disabled={position === 0}
-              onClick={() => setPosition(position === null ? others.length : position - 1)}
+              onClick={() => setPosition(position - 1)}
             >
               ↑
             </button>
@@ -215,34 +264,29 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
               type="button"
               className="outline"
               aria-label={t("down")}
-              disabled={position === null || position === others.length}
-              onClick={() => setPosition((position ?? 0) + 1)}
+              disabled={position === others.length}
+              onClick={() => setPosition(position + 1)}
             >
               ↓
             </button>
-            <button type="button" className="primary big" disabled={position === null} onClick={() => go(4)}>
-              {t("place")}
+            <button type="button" className="primary big" onClick={() => go(5)}>
+              {t(position === initialPosition ? "stay" : "move")}
             </button>
           </>
         )}
-        {step === 4 && (
-          <button
-            type="button"
-            className="primary big"
-            disabled={playing && !done}
-            onClick={() => (done ? go(5) : setPlaying(true))}
-          >
-            {t(done ? "demoScoreTitle" : playing ? "demoRevealing" : "demoReveal")}
+        {step === 5 && (
+          <button type="button" className="primary big" disabled={!done} onClick={() => go(6)}>
+            {t(done ? "demoScoreTitle" : "demoRevealing")}
           </button>
         )}
-        {step === 5 && (
+        {step === 6 && (
           <>
             <button
               type="button"
               className="outline demoAgain"
               onClick={() => {
-                setPosition(null);
-                go(3);
+                setPosition(initialPosition);
+                go(4);
               }}
             >
               {t("demoAgain")}
