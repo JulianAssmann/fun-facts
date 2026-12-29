@@ -4,6 +4,8 @@
 import { inOrder } from "./scoring";
 import type { Game, PlayerId } from "./state";
 
+type Line = Pick<Game, "line" | "entries">;
+
 export interface Reveal {
   stage: "numbers" | "outliers" | "counting" | "done";
   /** Whose number is showing. */
@@ -15,7 +17,7 @@ export interface Reveal {
 }
 
 /** What to show after this many steps. */
-export function revealAt(game: Game, step: number): Reveal {
+export function revealAt(game: Line, step: number): Reveal {
   const bottomUp = [...game.line].reverse();
   const { fitting, unfitting, countingFrom, end } = plan(game);
   const stage =
@@ -29,7 +31,7 @@ export function revealAt(game: Game, step: number): Reveal {
 }
 
 /** Milliseconds until the next step, or null at the end. Bigger groups go faster. */
-export function pauseAfter(game: Game, step: number): number | null {
+export function pauseAfter(game: Line, step: number): number | null {
   const size = game.line.length;
   const { countingFrom, end } = plan(game);
   if (step >= end) return null;
@@ -39,7 +41,7 @@ export function pauseAfter(game: Game, step: number): number | null {
   return Math.min(550, 4000 / size);
 }
 
-function plan({ line, entries }: Game) {
+function plan({ line, entries }: Line) {
   const correct = line.length > 1 ? inOrder(line, entries) : new Set<PlayerId>(); // nobody scores alone
   const fitting = [...line].reverse().filter((id) => correct.has(id));
   const unfitting = line.length > 1 ? line.filter((id) => !correct.has(id)) : [];
