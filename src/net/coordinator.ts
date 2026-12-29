@@ -46,10 +46,20 @@ export class Coordinator {
     this.#candidate = client.game.admin ? client.game : undefined;
     this.#timer = setTimeout(() => {
       this.#epoch = token();
-      client.accept(this.#candidate ?? { ...client.game, admin: client.me, asker: client.me });
+      // A shared screen may start the relay before anyone has taken a seat.
+      const host = client.people[0]?.id ?? "";
+      client.accept(this.#candidate ?? { ...client.game, admin: host, asker: host });
       client.status(true);
       this.#publish();
     }, 2500);
+  }
+  seatHost() {
+    const client = this.#client;
+    if (!this.#channel.isHub || !this.#epoch || client.game.admin || client.game.phase !== "lobby") return;
+    const host = client.people[0]?.id;
+    if (!host) return;
+    client.accept(apply(client.game, { admin: host, asker: host }));
+    this.#publish();
   }
   #publish() {
     this.#channel.sendPacket({ type: "snapshot", epoch: this.#epoch, game: this.#client.game });
