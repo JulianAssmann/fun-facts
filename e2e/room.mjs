@@ -79,6 +79,7 @@ for (const n of [2, 4, 8, 12])
     const display = n === 2 ? await add(n) : null;
     if (display) {
       await display.waitForSelector(".tvInvite");
+      await display.locator(".tvAdmin").filter({ hasText: "Guest 1" }).waitFor();
       await display.waitForFunction(() => document.querySelectorAll(".tvCrew strong").length === 2);
       assert.equal(await a.locator("#crew button").count(), n);
       await a.click(".gameOptions input");

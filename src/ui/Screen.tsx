@@ -124,6 +124,11 @@ export function Screen({ access, view }: { access: RoomAccess; view: View }) {
     <div role="main" className="screen">
       <div className="tvBar">
         <h1>Fun Facts</h1>
+        {game.admin && (
+          <span className="tvAdmin" role="status">
+            {t("admin")} · <bdi>{view.nameOf(game.admin)}</bdi>
+          </span>
+        )}
         {lobby ? (
           <span>{t("lobby")}</span>
         ) : (

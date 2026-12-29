@@ -27,6 +27,15 @@
   font-size: 1.75em;
   color: var(--gold);
 }
+.tvAdmin {
+  border-radius: 1.25em;
+  padding: 0.35em 0.85em;
+  color: var(--gold);
+  border: 2px solid currentColor;
+  font-size: 0.85em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .tvBar select {
   font: inherit;
   font-size: 0.75em;
