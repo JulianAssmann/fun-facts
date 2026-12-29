@@ -61,32 +61,131 @@
 .welcome form button {
   background: var(--cink);
 }
-#tutorial .demo {
+#tutorial {
+  padding: 14px clamp(16px, 4vw, 24px) 18px;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.demoHeader {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 16px;
-  border-radius: 14px;
-  background: #ffeac4;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.demoHeader span {
+  background: #ffcf4c;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 14px;
   font-weight: 700;
-  padding: 4px;
 }
-#tutorial .demo.self {
-  background: var(--good);
-  color: white;
-  margin-block: 6px;
-}
-#tutorial .creature {
-  width: 40px;
-  height: 40px;
-}
-#tutorial .gap {
-  padding: 0;
-  width: 100%;
+.demoHeader button {
+  display: grid;
+  place-items: center;
   min-height: 44px;
+  width: 44px;
   background: transparent;
-  color: var(--good);
-  font-weight: bold;
+  padding: 0;
+  border-radius: 50%;
+}
+.demoHeader .icon {
+  width: 24px;
+}
+#tutorial button:focus-visible {
+  outline-offset: -3px;
+}
+#tutorial h2 {
+  font-size: clamp(23px, 6.2vw, 28px);
+}
+#tutorial {
+  --ink: var(--cink);
+}
+#tutorial::backdrop {
+  backdrop-filter: blur(5px);
+}
+#tutorial .demoHint {
+  margin: 10px 0 16px;
+  min-height: 2.7em;
+}
+#practiceBoard .tag {
+  height: 50px;
+  font-size: 17px;
+}
+#practiceBoard .creature {
+  width: 34px;
+  height: 34px;
+  margin-top: 6px;
+}
+#practiceBoard .tag.tray {
+  margin-top: 8px;
+}
+#practiceBoard:has(.tray)::before {
+  bottom: 104px;
+}
+#practiceBoard .tag.mine {
+  outline-width: 3px;
+}
+#practiceBoard .tag.right {
+  margin-block: 4px;
+}
+.demoActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+.demoActions button {
+  min-height: 46px;
+  padding: 0 10px;
+}
+#tutorial .demoActions .outline {
+  width: 46px;
+  font-size: 22px;
+}
+.demoActions .primary {
+  flex: 1;
+  font-size: 18px;
+}
+.demoActions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#tutorial .primary:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -5px;
+}
+@media (max-height: 640px) {
+  #tutorial {
+    padding-block: 8px;
+  }
+  #tutorial .demoHeader {
+    margin-bottom: 0;
+  }
+  #tutorial .demoHint {
+    margin-block: 6px 10px;
+  }
+  #practiceBoard .tag {
+    height: 44px;
+  }
+  #practiceBoard .creature {
+    width: 30px;
+    height: 30px;
+  }
+  #tutorial .demoActions {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 660px) and (max-height: 480px) {
+  #tutorial[open] {
+    width: min(760px, calc(100vw - 32px));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    align-items: center;
+  }
+  #practiceBoard {
+    grid-area: 1 / 2 / 3;
+  }
 }
 #share {
   text-align: center;
