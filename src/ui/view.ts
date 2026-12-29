@@ -34,7 +34,7 @@ export function describe(session: Session) {
     rounds: session.rounds,
     nameOf,
 
-    adminName: here(game.admin)?.name || game.entries[game.admin]?.name || t("admin"),
+    adminName: nameOf(game.admin),
     adminGone: session.gone(game.admin) && !here(game.admin),
 
     askerId,

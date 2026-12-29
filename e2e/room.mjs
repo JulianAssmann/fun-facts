@@ -99,6 +99,10 @@ for (const n of [2, 4, 8, 12])
     await a.waitForSelector("#many");
     await Promise.all(Array.from({ length: n - 1 }, (_, i) => add(i + 1)));
     await a.waitForFunction((n) => document.querySelectorAll("#crew button").length === n, n);
+    const guest = ps[1];
+    await guest.locator("#crew button").filter({ hasText: "Guest 1" }).locator(".crewAdmin").waitFor();
+    assert.equal(await guest.locator("#bar .adminBadge").count(), 0);
+    assert.equal(await guest.locator("#crew .crewAdmin").count(), 1);
     await a.click("#go");
     await a.fill("#idea", "How many countries?");
     await a.click("#suggest");
@@ -112,7 +116,11 @@ for (const n of [2, 4, 8, 12])
     await a.click("#go");
     for (let i = 0; i < n; i++) {
       const p = ps[i];
-      if (i > 0) await p.click("#up");
+      if (i > 0) {
+        await p.waitForSelector("#up");
+        assert.equal(await p.locator("#bar .adminBadge").count(), 0);
+        await p.click("#up");
+      }
       await p.click("#go");
     }
     await a.waitForSelector(".mine");
@@ -127,6 +135,15 @@ for (const n of [2, 4, 8, 12])
         assert.equal(game.history[0][1], n);
       }),
     );
+    if (n === 2) {
+      await a.click("#manage");
+      await a.click("#people li:first-child button:first-child");
+      await guest.waitForSelector("#manage");
+      await a.locator("#crew button").filter({ hasText: "Guest 2" }).locator(".crewAdmin").waitFor();
+      assert.equal(await a.locator("#bar .adminBadge").count(), 0);
+      assert.equal(await a.locator("#crew .crewAdmin").count(), 1);
+      assert.equal(await guest.locator("#crew .crewAdmin").count(), 0);
+    }
     if (n === 4) {
       await a.evaluate(() => {
         Object.defineProperty(document, "hidden", { value: true });
