@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { accessoryTransform, faceTransform } from "./fit";
 import { unpack, colourOf, isPale } from "./look";
 import { BODIES, ClosedEyes, EXTRAS, EYES, INK, MOUTHS, PATTERNS, SmallMouth } from "./shapes";
 
@@ -30,9 +31,11 @@ export function Creature({ look, asleep = false, outlined = false, ready = false
             </g>
           </>
         )}
-        {asleep ? <ClosedEyes /> : EYES[eyes]?.(colour)}
-        {asleep ? <SmallMouth /> : MOUTHS[mouth]?.()}
-        {EXTRAS[extra]?.()}
+        <g transform={faceTransform(body)}>
+          {asleep ? <ClosedEyes /> : EYES[eyes]?.(colour)}
+          {asleep ? <SmallMouth /> : MOUTHS[mouth]?.()}
+        </g>
+        {extra > 0 && <g transform={accessoryTransform(body, extra)}>{EXTRAS[extra]?.()}</g>}
         {ready && (
           <g fill="none" stroke={INK} strokeLinecap="round" strokeLinejoin="round">
             <path d="M91 92V48" strokeWidth={5} />

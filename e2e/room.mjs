@@ -18,6 +18,75 @@ after(async () => {
   await server?.close();
 });
 
+test("all body and accessory combinations fit the mobile character editor", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    localStorage.setItem("funfacts-settings", JSON.stringify({ look: 0, language: "en" }));
+  });
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.locator(".cast").click();
+  const dialog = page.locator("#looks");
+  await dialog.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const nextBody = dialog.locator("#parts > div").nth(0).locator("button").last();
+  const nextExtra = dialog.locator("#parts > div").nth(4).locator("button").last();
+  for (let body = 0; body < 9; body++) {
+    for (let extra = 0; extra < 12; extra++) {
+      const bounds = await dialog.evaluate((el, extra) => {
+        const svg = el.querySelector(".creature svg");
+        const art = svg.getBBox();
+        const scale = svg.getScreenCTM();
+        const top = new DOMPoint(art.x, art.y - 3).matrixTransform(scale).y;
+        const bottom = new DOMPoint(art.x + art.width, art.y + art.height + 3).matrixTransform(scale).y;
+        // Check the actual drawn geometry rather than only the outer bounding boxes.
+        // Every physical accessory should touch the body; a halo intentionally floats.
+        const bodyPath = svg.querySelector(":scope > path");
+        const accessory = extra > 0 ? svg.lastElementChild : null;
+        const contact = [false, false];
+        const inverse = scale.inverse();
+        for (const shape of accessory?.querySelectorAll("path, circle, ellipse") ?? []) {
+          const toBody = inverse.multiply(shape.getScreenCTM());
+          const box = shape.getBBox();
+          for (let x = box.x - 1; x <= box.x + box.width + 1; x += 2) {
+            for (let y = box.y - 1; y <= box.y + box.height + 1; y += 2) {
+              const point = new DOMPoint(x, y);
+              if (!shape.isPointInFill(point) && !shape.isPointInStroke(point)) continue;
+              const onBody = point.matrixTransform(toBody);
+              if (bodyPath.isPointInFill(onBody)) contact[onBody.x < 50 ? 0 : 1] = true;
+            }
+          }
+        }
+        return {
+          top,
+          bottom,
+          contact,
+          titleBottom: el.querySelector("h2").getBoundingClientRect().bottom,
+          controlsTop: el.querySelector("#parts").getBoundingClientRect().top,
+          // No fitted accessory should exceed the space reserved for hats in the crew/board.
+          hatTop: art.y,
+          left: art.x,
+          right: art.x + art.width,
+        };
+      }, extra);
+      const combination = `body ${body}, accessory ${extra}`;
+      assert.ok(bounds.top >= bounds.titleBottom, `${combination}: artwork overlaps title`);
+      assert.ok(bounds.bottom <= bounds.controlsTop, `${combination}: artwork overlaps controls`);
+      assert.ok(bounds.hatTop >= -20, `${combination}: hat too tall for compact rows`);
+      assert.ok(bounds.left >= -4 && bounds.right <= 104, `${combination}: artwork exceeds avatar width`);
+      if (extra === 9) assert.deepEqual(bounds.contact, [false, false], `${combination}: halo touches body`);
+      else if (extra === 7 || extra === 8)
+        assert.deepEqual(bounds.contact, [true, true], `${combination}: accessory detached on one side`);
+      else if (extra > 0) assert.ok(bounds.contact.some(Boolean), `${combination}: accessory detached`);
+      await nextExtra.click();
+    }
+    await nextBody.click();
+  }
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("funfacts-settings")).look), 0);
+  await dialog.locator("#done").click();
+  await dialog.waitFor({ state: "hidden" });
+});
+
 test("the explainer teaches regular placement first, with optional first-player practice", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   t.after(() => page.close());
