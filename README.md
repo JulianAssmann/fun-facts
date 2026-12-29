@@ -32,7 +32,7 @@ Your group writes its own questions, so those are not translated. The ready-made
 
 ## Lobby and admin
 
-Whoever opens a room is its admin. Everyone gathers in the lobby until the admin starts the game, and then the room is closed. People who arrive later wait for the next game, unless the admin lets them in. Between games everyone is back in the lobby. Under **Verwalten** (Manage), the admin can put someone else in charge or remove a player. If the admin leaves, any player can take over.
+Whoever opens a room is its admin. Everyone gathers in the lobby until the admin starts the game, and then the room is closed. People who arrive later wait for the next game, unless the admin lets them in. Between games everyone is back in the lobby. Set your name on the welcome screen or in the lobby. Names stay fixed until everyone returns to the lobby. When a second player joins, the admin can adjust the round count and open the **Admin** badge to hand over the role or remove a player. If the admin leaves, any player can take over.
 
 A removed player is disconnected and kept out on that device. It is a barrier, not a wall: with another device or a private window they could open the link again. To shut someone out for good, open a new room with a password.
 

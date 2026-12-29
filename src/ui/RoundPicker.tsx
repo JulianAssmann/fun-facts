@@ -7,6 +7,9 @@ export function RoundPicker({ view: { session, game, rounds } }: { view: View })
   const automatic = !game.chosenRounds && !started;
   const count = session.players.length;
 
+  // Show the default while waiting. The controls become useful once a second player joins.
+  if (game.phase === "lobby" && count < 2) return <span id="many">{t("rounds", { n: rounds })}</span>;
+
   return (
     <div id="len">
       <button

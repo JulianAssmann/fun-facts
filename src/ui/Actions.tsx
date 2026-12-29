@@ -87,8 +87,8 @@ function mainAction(view: View): MainAction | null {
     case "waiting":
       return session.players.length ? null : { label: t("openLobby"), run: () => session.reopenLobby() };
     case "lobby":
-      if (!session.isAdmin) return null;
-      return { label: t("startGame"), disabled: session.people.length < 2, run: () => session.startGame() };
+      if (!session.isAdmin || session.people.length < 2) return null;
+      return { label: t("startGame"), run: () => session.startGame() };
     case "ask":
       return null;
     case "answer":
