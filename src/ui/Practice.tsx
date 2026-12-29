@@ -9,9 +9,9 @@ import type { TextKey } from "../i18n";
 import { PlacementBoard, TRAY } from "./Board";
 
 const examples = [
-  { id: "alex", name: "Alex", look: 4, answer: 12, firstAnswer: 14 },
-  { id: "kim", name: "Kim", look: 8708, answer: 5, firstAnswer: 6 },
-  { id: "sam", name: "Sam", look: 17412, answer: 2, firstAnswer: 1 },
+  { id: "alex", name: "Alex", look: 4, answer: 2, firstAnswer: 14 },
+  { id: "kim", name: "Kim", look: 8708, answer: 12, firstAnswer: 6 },
+  { id: "sam", name: "Sam", look: 17412, answer: 5, firstAnswer: 1 },
 ];
 const others = examples.map(({ id }) => id);
 // In the first-player example, the peers insert their names one at a time.
@@ -37,6 +37,8 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
   // In the first-player example, null means the line has not been started yet.
   const [joined, setJoined] = useState<number | null>(null);
   const [position, setPosition] = useState<number | null>(null);
+  // Alex's scripted preview follows the same gaps as a real drag.
+  const [otherPreview, setOtherPreview] = useState<number | null>(null);
   const [otherFinished, setOtherFinished] = useState(false);
   const [revealStep, setRevealStep] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
@@ -45,13 +47,17 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
   // A local, fictional round. No change to the actual room or its score.
   const round = useMemo(() => {
     const line = [...others];
-    // Alex can reclaim the top spot if the last player placed above them.
-    const finalPosition = !first && otherFinished && position === 0 ? 1 : position;
-    if (finalPosition !== null) line.splice(finalPosition, 0, "self");
+    if (position !== null) line.splice(position, 0, "self");
+    // Alex started the line, but the other estimates convinced Alex to move to the bottom.
+    // Moving Alex never changes the relative order of anyone else.
+    if (!first && otherPreview !== null) {
+      line.splice(line.indexOf("alex"), 1);
+      line.splice(otherPreview, 0, "alex");
+    }
     const peers = examples.map((p) => ({ ...p, answer: first ? p.firstAnswer : p.answer }));
     const entries = Object.fromEntries([...peers, { id: "self", name: "", look: 0, answer }].map((p) => [p.id, p]));
     return { line, entries };
-  }, [answer, position, first, otherFinished]);
+  }, [answer, position, first, otherPreview]);
   const reveal = revealAt(round, revealStep);
   const revealing = step >= 5;
   const starting = first && step === 3 && joined === null;
@@ -82,9 +88,16 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
 
   useEffect(() => {
     if (!watching || otherFinished) return;
-    const timer = setTimeout(() => setOtherFinished(true), 1100);
+    // Show the pickup, then drag through each gap to a different position and release.
+    const last = round.line.length - 1;
+    const delay = otherPreview === null ? 700 : otherPreview === last ? 450 : 400;
+    const timer = setTimeout(() => {
+      if (otherPreview === null) setOtherPreview(round.line.indexOf("alex"));
+      else if (otherPreview < last) setOtherPreview(otherPreview + 1);
+      else setOtherFinished(true);
+    }, delay);
     return () => clearTimeout(timer);
-  }, [watching, otherFinished]);
+  }, [watching, otherFinished, otherPreview, round.line]);
 
   // Focus the new page, without jumping as numbers flip and points appear.
   useLayoutEffect(() => {
@@ -98,6 +111,7 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
   const go = (next: Step) => {
     if (next <= 4) {
       setRevealStep(0);
+      setOtherPreview(null);
       setOtherFinished(false);
     }
     if (next === 3) {
@@ -161,15 +175,7 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
       : step === 6
         ? t("demoScoring")
         : step === 4
-          ? t(
-              adjusting
-                ? "demoAdjust"
-                : !otherFinished
-                  ? "demoOtherAdjust"
-                  : position === 0
-                    ? "demoOtherMoved"
-                    : "demoOtherStayed",
-            )
+          ? t(adjusting ? "demoAdjust" : otherFinished ? "demoOtherMoved" : "demoOtherAdjust")
           : step === 3
             ? t(placing ? "demoRelativePlace" : starting ? "demoPlace" : joining ? "demoJoining" : "demoJoined")
             : t(step === 1 ? (first ? "demoAskFirst" : "demoAsk") : "demoAnswer");
@@ -261,6 +267,7 @@ export function Practice({ look, close }: { look: number; close: () => void }) {
             move={myTurn ? (index) => setPosition(placing || adjusting ? index : initialPosition) : undefined}
             size={examples.length + 1}
             revision={step}
+            scriptedDrag={watching && otherPreview !== null && !otherFinished ? "alex" : undefined}
             practice
           />
         </div>

@@ -66,39 +66,43 @@ test("the explainer teaches regular placement first, with optional first-player 
   assert.equal(await mine.locator("b").innerText(), "8");
   await mine.locator(".privateNumber").click();
   const from = await mine.boundingBox();
-  const kim = await row("Kim").boundingBox();
+  const sam = await row("Sam").boundingBox();
   const x = from.x + from.width / 2;
   await page.mouse.move(x, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(x, kim.y + kim.height - 2);
+  await page.mouse.move(x, sam.y + sam.height - 2);
   await board.locator(".dropTarget").waitFor();
   await page.mouse.up();
   await board.locator(".dropTarget").waitFor({ state: "detached" });
   const misplaced = await order();
-  assert.deepEqual([misplaced[0], misplaced[1], misplaced[3]], ["Alex", "Kim", "Sam"]);
+  assert.deepEqual(misplaced.slice(0, 3), ["Alex", "Kim", "Sam"]);
   await action.click();
   await demo.locator('[data-step="4"]').waitFor();
   assert.equal(await mine.count(), 0, "a later player cannot make the final move");
   assert.equal(await row("Alex").evaluate((el) => el.classList.contains("ghost")), true);
   assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
+  await board.locator(".scriptedDrag").filter({ hasText: "Alex" }).waitFor();
+  await board.locator(".dropTarget").waitFor();
+  assert.equal(await action.isEnabled(), false);
   await action.click();
-  await row("Sam").locator(".flip").waitFor();
+  await row("Alex").locator(".flip").waitFor();
   assert.equal(await board.locator(".flip").count(), 1);
-  assert.equal(await row("Alex").locator("b").innerText(), "?");
+  assert.equal(await row("Sam").locator("b").innerText(), "?");
   await board.locator(".wrong").waitFor();
   await checkScore(3);
 
-  // On retry, put yourself above Alex. Only Alex can use the final move and take the top spot.
+  // On retry, choose the gap between Kim and Sam. Alex makes the same final move.
   await demo.locator(".demoAgain").click();
   await mine.waitFor();
   assert.equal(await mine.evaluate((el) => el.classList.contains("tray")), true);
-  for (let i = 0; i < 4; i++) await mine.press("ArrowUp");
-  assert.equal((await order())[1], "Alex");
+  for (let i = 0; i < 2; i++) await mine.press("ArrowUp");
+  const original = await order();
+  assert.deepEqual([original[0], original[1], original[3]], ["Alex", "Kim", "Sam"]);
   await action.click();
   await demo.locator('[data-step="4"]').waitFor();
-  assert.equal((await order())[1], "Alex");
+  await board.locator(".scriptedDrag").waitFor();
   await page.waitForFunction(() => !document.querySelector(".demoActions .primary").disabled);
-  assert.equal((await order())[0], "Alex");
+  assert.deepEqual(await order(), [original[1], original[2], original[3], "Alex"]);
   assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
   await action.click();
   await checkScore(4);
@@ -149,6 +153,55 @@ test("the explainer teaches regular placement first, with optional first-player 
     question,
     "the default is restored when reopened",
   );
+  await page.keyboard.press("Escape");
+  await demo.waitFor({ state: "hidden" });
+});
+
+test("Alex visibly drags to a different position for all four placements", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  t.after(() => page.close());
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.click(".welcome button.link");
+  const demo = page.locator("#tutorial");
+  const action = demo.locator(".demoActions .primary");
+  const board = demo.locator("#practiceBoard");
+  const mine = board.locator(".mine");
+  const order = () =>
+    board
+      .locator(".tag")
+      .evaluateAll((rows) =>
+        rows.sort((a, b) => a.offsetTop - b.offsetTop).map((tag) => tag.querySelector(".name").textContent),
+      );
+  await action.click();
+  await demo.locator("#practiceAnswer button").click();
+  await page.evaluate(() => document.fonts.ready);
+  for (let position = 0; position <= 3; position++) {
+    await mine.waitFor();
+    for (let i = 0; i < 4 - position; i++) await mine.press("ArrowUp");
+    const before = await order();
+    assert.notEqual(before[3], "Alex");
+    await action.click();
+    await board.locator(".scriptedDrag").filter({ hasText: "Alex" }).waitFor();
+    await board.locator(".dropTarget").waitFor();
+    assert.equal(await mine.count(), 0);
+    assert.equal(await action.isEnabled(), false);
+    await page.waitForFunction(() => {
+      const row = document.querySelector("#practiceBoard .scriptedDrag");
+      return row
+        ?.getAnimations()
+        .some(
+          (animation) =>
+            animation.playState === "running" &&
+            animation.effect.getKeyframes().some((keyframe) => keyframe.transform?.includes("translateY")),
+        );
+    });
+    await page.waitForFunction(() => !document.querySelector(".demoActions .primary").disabled);
+    assert.deepEqual(await order(), [...before.filter((name) => name !== "Alex"), "Alex"]);
+    assert.equal(await board.locator(".scriptedDrag, .dropTarget").count(), 0);
+    assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
+    // Returning before the reveal resets the preview and allows a different example placement.
+    await demo.locator(".demoBack").click();
+  }
   await page.keyboard.press("Escape");
   await demo.waitFor({ state: "hidden" });
 });
