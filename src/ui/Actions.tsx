@@ -24,7 +24,7 @@ export function Actions({ view }: { view: View }) {
   const running = phase !== "lobby" && phase !== "waiting";
 
   return (
-    <div id="acts">
+    <div id="acts" className={phase === "lobby" ? "lobby" : undefined}>
       {view.myTurn && lowest > 0 && (
         <>
           <Action id="up" disabled={session.preview === 0} onClick={() => movePreviewBy(session, -1)}>
