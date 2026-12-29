@@ -30,7 +30,7 @@ export function Card({ view }: { view: View }) {
       </p>
       {phase === "ask" && view.iAsk && <AskForm key={game.questionNo} session={session} />}
       {canSetRounds && <RoundPicker view={view} />}
-      {session.isAdmin && phase === "lobby" && <Options view={view} />}
+      {session.isAdmin && phase === "lobby" && session.players.length > 1 && <Options view={view} />}
       {session.canAnswer && <AnswerForm key={game.questionNo} session={session} />}
     </section>
   );
