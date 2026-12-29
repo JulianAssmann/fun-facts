@@ -22,6 +22,7 @@ export function hint(view: View): string {
     case "answer":
       return answerHint(view);
     case "place": {
+      if (game.mode === "parallel") return t("parallelHelp");
       const start = !game.line.length;
       if (view.myTurn) return t(start ? "turnFirst" : "turnMine");
       const text = t(start ? "turnFirstOther" : "turnOther", { name: view.turnName });
@@ -32,6 +33,7 @@ export function hint(view: View): string {
     case "reveal": {
       const [scored, size] = game.history.at(-1) ?? [0, 0];
       if (game.line.length < 2) return t("tooFew");
+      if (game.moderated && view.reveal?.stage !== "done") return t("awaitReveal");
       if (view.reveal?.stage === "numbers") return t("revealing");
       if (view.reveal?.stage === "outliers") return t("outOfLine", { n: size - scored });
       if (view.reveal?.stage === "counting") return t("counting");

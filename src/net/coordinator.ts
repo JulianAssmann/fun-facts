@@ -1,7 +1,7 @@
 import { apply } from "../game/moves";
 import { decide } from "../game/commands";
 import type { Command, Member } from "../game/commands";
-import { compare, sanitize } from "../game/state";
+import { isRecord, compare, sanitize } from "../game/state";
 import type { Game } from "../game/state";
 import type { Channel } from "./room";
 
@@ -108,7 +108,10 @@ export class Coordinator {
     this.#seen.add(id);
     if (this.#seen.size > 512) this.#seen.delete(this.#seen.values().next().value!);
     const game = client.game;
-    const current = revision === game.version;
+    // Different players can submit their estimate concurrently. Each seat can vote once for this question.
+    const current =
+      revision === game.version ||
+      (isRecord(command) && command.kind === "estimate" && command.questionNo === game.questionNo);
     const change = current ? decide(game, sender, command, client.people, client.gone) : null;
     const next = change && sanitize(apply(game, change));
     if (next) {

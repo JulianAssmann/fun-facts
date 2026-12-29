@@ -117,13 +117,20 @@ function mainAction(view: View): MainAction | null {
       };
     }
     case "reveal":
-      if (view.reveal?.stage !== "done") return null;
+      if (game.moderated && view.reveal?.stage !== "done" && (view.iAsk || session.isAdmin))
+        return {
+          label: t(game.step === game.line.length ? "showPoints" : "nextNumber"),
+          run: () => session.revealNext(),
+        };
+      if (view.reveal?.stage !== "done" || (game.moderated && !view.iAsk && !session.isAdmin)) return null;
       return {
         label: t(game.history.length >= game.rounds ? "seeResult" : "nextRound"),
         run: () => session.nextRound(),
       };
     case "over":
-      return { label: t("newGame"), run: () => session.backToLobby() };
+      return session.isAdmin || view.activeCount < 2
+        ? { label: t("changePack"), run: () => session.backToLobby() }
+        : null;
   }
 }
 

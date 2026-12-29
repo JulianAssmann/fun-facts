@@ -1,3 +1,5 @@
+import { modes, packs, ideaFor, fits } from "./packs";
+import type { Mode, Pack } from "./packs";
 import * as moves from "./moves";
 import { cleanText, MAX_QUESTION, isRecord, isId, MAX_ROUNDS, turnOf, totalRounds } from "./state";
 import type { Game } from "./state";
@@ -6,7 +8,10 @@ export type Command =
   | { kind: "start" | "lobby" | "take" | "reopen" | "pass" | "withdraw" | "skip" | "next" }
   | { kind: "rounds"; count: number }
   | { kind: "line"; exclude: string[] }
-  | { kind: "ask"; text: string }
+  | { kind: "ask"; text: string; idea: number | null }
+  | { kind: "options"; mode: Mode; pack: Pack; moderated: boolean }
+  | { kind: "estimate"; value: number; answer: number; questionNo: number }
+  | { kind: "finish" | "step" | "rematch" }
   | { kind: "admit" | "admin" | "ban"; target: string }
   | { kind: "place"; index: number; answer: number }
   | { kind: "replace"; target: string; missing: string };
@@ -92,11 +97,58 @@ export function decide(
       };
     }
     case "lobby":
-      return game.phase === "over" || game.players.filter((id) => !gone(id)).length < 2
+      return (game.phase === "over" && admin) || game.players.filter((id) => !gone(id)).length < 2
         ? moves.backToLobby(game, after(game.asker))
         : null;
-    case "ask":
-      return asks ? moves.askQuestion(game, cleanText(command.text, MAX_QUESTION)) : null;
+    case "options": {
+      const pack = packs.find((p) => p === command.pack),
+        mode = modes.find((m) => m === command.mode);
+      return admin && game.phase === "lobby" && pack && mode && typeof command.moderated === "boolean"
+        ? { pack, mode, moderated: command.moderated }
+        : null;
+    }
+    case "rematch": {
+      if (!admin || game.phase !== "over" || players.length < 2) return null;
+      const lobby = { ...game, ...moves.backToLobby(game, after(game.asker)) };
+      return {
+        ...lobby,
+        ...moves.startGame(
+          lobby,
+          players.map((p) => p.id),
+        ),
+        seats,
+      };
+    }
+    case "ask": {
+      const change = asks && moves.askQuestion(game, cleanText(command.text, MAX_QUESTION));
+      if (!change) return null;
+      const idea = ideaFor(command.idea)?.id ?? null;
+      return { ...change, idea, used: idea === null ? game.used : [...game.used.filter((n) => n !== idea), idea] };
+    }
+    case "estimate": {
+      const { answer, value } = command;
+      if (
+        command.questionNo !== game.questionNo ||
+        typeof value !== "number" ||
+        !Number.isInteger(value) ||
+        value < 0 ||
+        value > 100 ||
+        typeof answer !== "number" ||
+        !fits(game.idea, answer)
+      )
+        return null;
+      return moves.estimate(game, actor, value, answer);
+    }
+    case "finish": {
+      const missing = game.order.filter((id) => game.entries[id]?.estimate === undefined);
+      return (admin || asks) && missing.length && missing.every(gone)
+        ? moves.finishEstimates(game, game.entries, missing)
+        : null;
+    }
+    case "step":
+      return game.phase === "reveal" && game.moderated && (admin || asks) && game.step <= game.line.length
+        ? { step: game.step + 1 }
+        : null;
     case "pass":
       return asks || gone(game.asker) ? moves.passQuestionOn(game, after(game.asker)) : null;
     case "withdraw":
@@ -113,6 +165,7 @@ export function decide(
       const { answer, index } = command;
       return typeof answer === "number" &&
         Number.isFinite(answer) &&
+        fits(game.idea, answer) &&
         typeof index === "number" &&
         Number.isInteger(index) &&
         index >= 0 &&
@@ -123,7 +176,9 @@ export function decide(
     case "skip":
       return turnOf(game) && gone(turnOf(game)!) ? moves.skipTurn(game) : null;
     case "next":
-      return moves.afterReveal(game, after(game.asker));
+      return game.moderated && (!(admin || asks) || (game.line.length && game.step <= game.line.length))
+        ? null
+        : moves.afterReveal(game, after(game.asker));
     default:
       return null;
   }

@@ -30,7 +30,7 @@ export function rating(history: RoundResult[]): { key: TextKey; percent: number 
   const scored = points(history);
   const max = maxPoints(history);
   if (!max) return { key: "ratingNone", percent: 0 };
-  const luck = sum(history.map(([, size]) => LUCK[size] ?? 0));
+  const luck = sum(history.map(([, size, expected]) => expected ?? LUCK[size] ?? 0));
   const skill = (scored - luck) / (max - luck || 1);
   const percent = Math.round((100 * scored) / max);
   if (scored === max) return { key: "ratingFlawless", percent };
@@ -38,4 +38,47 @@ export function rating(history: RoundResult[]): { key: TextKey; percent: number 
   if (skill >= 0.25) return { key: "ratingGood", percent };
   if (skill >= 0.05) return { key: "ratingLow", percent };
   return { key: "ratingLuck", percent };
+}
+
+/** Conditional chance baseline. Enumerate small hands and sample larger tied hands reproducibly. */
+export function chance(values: number[]): number | undefined {
+  if (new Set(values).size === values.length) return undefined;
+  const xs = [...values].sort((a, b) => a - b);
+  const score = () => {
+    const tails: number[] = [];
+    for (const value of xs) {
+      const at = tails.findIndex((last) => last < value);
+      tails[at < 0 ? tails.length : at] = value;
+    }
+    return tails.length;
+  };
+  let total = 0,
+    count = 0;
+  const swap = (i: number, j: number) => {
+    [xs[i], xs[j]] = [xs[j]!, xs[i]!];
+  };
+  function visit(i: number) {
+    if (i === xs.length) {
+      total += score();
+      count++;
+      return;
+    }
+    for (let j = i; j < xs.length; j++) {
+      swap(i, j);
+      visit(i + 1);
+      swap(i, j);
+    }
+  }
+  if (xs.length <= 7) visit(0);
+  else {
+    let seed = 9317;
+    for (; count < 2048; count++) {
+      for (let i = xs.length - 1; i > 0; i--) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        swap(i, Math.floor((seed / 2 ** 32) * (i + 1)));
+      }
+      total += score();
+    }
+  }
+  return total / count;
 }

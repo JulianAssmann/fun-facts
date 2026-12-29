@@ -4,7 +4,7 @@ import { currentLanguage, onLanguageChange } from "../i18n";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
 import { Actions, Latecomers } from "./Actions";
-import { Board } from "./Board";
+import { PlayBoard, Recap } from "./Play";
 import { Card } from "./Card";
 import { Confetti } from "./Confetti";
 import { Crew } from "./Crew";
@@ -98,7 +98,8 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
         {session.rejected && <div role="alert">{t("rejected")}</div>}
         {view.phase === "answer" && <Readiness key={session.game.questionNo} view={view} />}
         <Latecomers view={view} />
-        {liningUp && <Board view={view} />}
+        {liningUp && <PlayBoard key={session.game.questionNo} view={view} />}
+        {view.phase === "over" && <Recap view={view} />}
         <Actions view={view} />
       </main>
       {celebrating && <Confetti />}

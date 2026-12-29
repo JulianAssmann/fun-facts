@@ -1,3 +1,6 @@
+import { fits } from "./game/packs";
+import { cleanPicks } from "./game/recap";
+import type { Memory, Picks, Predictions } from "./game/recap";
 // One player's view of a game: who is here, the shared state, and what this player is doing.
 // The interface reads from it and calls its methods; it knows nothing about how either looks.
 
@@ -74,8 +77,6 @@ export class Session {
   /** Where this player is holding their name in the line, or null. */
   preview: number | null = null;
   drafts = { question: "", answer: "" };
-  /** Questions already played or suggested, so that suggestions don't repeat. */
-  seenQuestions = new Set<string>();
   connection: Connection = { online: false, attempts: 0, error: null };
   /** Goes up with every change, so that the interface knows when to draw. */
   revision = 0;
@@ -84,6 +85,29 @@ export class Session {
   #peers: Peer[] = [];
   #synced = false;
   #coordinator?: Coordinator;
+  picks: Picks = {};
+  memories: Memory[] = [];
+  predict(id: string, index: number) {
+    if (this.game.mode !== "predict" || this.game.phase !== "place" || this.isMyTurn || id !== turnOf(this.game))
+      return;
+    this.picks[id] = index;
+    this.#save(this);
+    this.#notify();
+  }
+  #archive() {
+    const game = this.game;
+    if (game.phase !== "reveal") return;
+    const predictions: Predictions = { [this.me]: { ...this.picks } };
+    for (const { presence } of this.#peers) {
+      if (isId(presence.id) && presence.id !== this.me && presence.answered === questionKey(game))
+        predictions[presence.id] = cleanPicks(presence.picks);
+    }
+    const last = this.memories.at(-1);
+    if (last && questionKey(last.game) === questionKey(game)) {
+      for (const [id, picks] of Object.entries(predictions))
+        if (Object.keys(picks).length) last.predictions[id] = picks;
+    } else this.memories.push({ game, predictions });
+  }
   #passed = "";
   #absence = new Map<string, number>();
   #cursorTimer?: ReturnType<typeof setTimeout>;
@@ -224,7 +248,9 @@ export class Session {
 
   /** What the reveal is showing right now, or null outside of it. */
   get reveal(): Reveal | null {
-    return this.game.phase === "reveal" ? revealAt(this.game, this.#revealStep) : null;
+    const { moderated, step, line } = this.game;
+    const index = moderated ? (step > line.length ? 100 : step) : this.#revealStep;
+    return this.game.phase === "reveal" ? revealAt(this.game, index) : null;
   }
 
   /** Who comes after `id` when players take turns. */
@@ -280,8 +306,24 @@ export class Session {
   reopenLobby() {
     this.#play({ kind: "reopen" });
   }
-  askQuestion(text: string) {
-    this.#play({ kind: "ask", text });
+  configure(options: Pick<Game, "mode" | "pack" | "moderated">) {
+    this.#play({ kind: "options", mode: options.mode, pack: options.pack, moderated: options.moderated });
+  }
+  estimate(value: number) {
+    if (this.answer && this.hasAnswered)
+      this.#play({ kind: "estimate", value, answer: this.answer.value, questionNo: this.game.questionNo });
+  }
+  finish() {
+    this.#play({ kind: "finish" });
+  }
+  revealNext() {
+    this.#play({ kind: "step" });
+  }
+  rematch() {
+    this.#play({ kind: "rematch" });
+  }
+  askQuestion(text: string, idea: number | null = null) {
+    this.#play({ kind: "ask", text, idea });
   }
   passQuestionOn() {
     this.#play({ kind: "pass" });
@@ -293,7 +335,7 @@ export class Session {
     return this.isPlaying && this.game.phase === "answer" && !this.passed;
   }
   giveAnswer(value: number) {
-    if (!this.canAnswer || !Number.isFinite(value) || this.status !== "connected") return;
+    if (!this.canAnswer || !fits(this.game.idea, value) || this.status !== "connected") return;
     this.answer = { key: questionKey(this.game), value };
     this.#changed();
   }
@@ -343,7 +385,10 @@ export class Session {
 
   #adopt(game: Game) {
     const before = this.game;
+    if (game.phase === "lobby" || game.seed !== before.seed || !game.history.length) this.memories = [];
     this.game = game;
+    if (questionKey(before) !== questionKey(game)) this.picks = {};
+    this.#archive();
     if (game.phase === "answer" && game.asker === this.me) this.drafts.question = "";
     if (questionKey(before) !== questionKey(game)) {
       this.answer = null;
@@ -352,9 +397,8 @@ export class Session {
     if (this.isBanned) this.#leave();
     if (before.version !== game.version || before.seed !== game.seed) this.preview = this.#startingPosition();
     if (questionKey(before) !== questionKey(game)) this.drafts.answer = "";
-    if (game.question) this.seenQuestions.add(game.question);
     const newReveal = game.phase === "reveal" && (before.phase !== "reveal" || before.questionNo !== game.questionNo);
-    if (newReveal) this.#startReveal();
+    if (newReveal && !game.moderated) this.#startReveal();
   }
 
   /** After a ban: remembers it on this device and disconnects. */
@@ -393,6 +437,7 @@ export class Session {
       name: this.displayName,
       look: this.look,
       answered: this.hasAnswered ? questionKey(this.game) : null,
+      picks: this.game.phase === "reveal" ? this.picks : null,
       passed: this.passed ? questionKey(this.game) : null,
       away: document.hidden ? (1 as const) : null,
       preview: this.isMyTurn && this.preview !== null ? { version: this.game.version, index: this.preview } : null,
@@ -409,6 +454,7 @@ export class Session {
     if (this.#synced && this.isBanned) return;
     if (this.#coordinator && !this.connection.online) return;
     this.#peers = peers;
+    this.#archive();
     this.#trackAbsence();
     if (this.#coordinator) {
       this.#notify();
@@ -501,7 +547,7 @@ export class Session {
 
   toJSON() {
     const { game, me, answer, drafts } = this;
-    return { game, me, answer, drafts, passed: this.#passed };
+    return { game, me, answer, drafts, passed: this.#passed, memories: this.memories, picks: this.picks };
   }
 
   /** Continues a game after a reload. */
@@ -510,6 +556,17 @@ export class Session {
     if (isId(saved.me)) this.me = saved.me;
     const game = sanitize(saved.game);
     if (game) this.#adopt(game);
+    this.picks = cleanPicks(saved.picks);
+    if (game && Array.isArray(saved.memories))
+      this.memories = saved.memories.slice(-24).flatMap((m) => {
+        if (!isRecord(m)) return [];
+        const item = sanitize(m.game);
+        if (!item || item.seed !== game.seed || item.phase !== "reveal") return [];
+        const predictions: Predictions = {};
+        if (isRecord(m.predictions))
+          for (const [id, picks] of Object.entries(m.predictions)) if (isId(id)) predictions[id] = cleanPicks(picks);
+        return [{ game: item, predictions }];
+      });
     if (typeof saved.passed === "string") this.#passed = saved.passed;
     const { answer, drafts } = saved;
     if (isRecord(answer) && Number.isFinite(answer.value)) {
