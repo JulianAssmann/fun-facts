@@ -246,6 +246,14 @@
   font-size: 15px;
   line-height: 1.15;
 }
+.demoOtherRole {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 15px;
+}
 .demoActions button:disabled {
   opacity: 0.5;
   cursor: default;
@@ -297,7 +305,7 @@
     padding-inline: 6px;
   }
 }
-@media (min-width: 660px) and (max-height: 480px) {
+@media (min-width: 660px) and (max-height: 760px) {
   #tutorial:has(.demoBoard) {
     width: min(760px, calc(100vw - 32px));
   }
@@ -312,6 +320,12 @@
   }
   .demoBoard {
     grid-area: 2 / 2 / 4;
+  }
+  .practice[data-step="6"] .demoBoard {
+    grid-row-end: 5;
+  }
+  .demoOtherRole {
+    grid-column: 1;
   }
 }
 #share {

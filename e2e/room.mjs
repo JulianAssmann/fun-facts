@@ -18,7 +18,7 @@ after(async () => {
   await server?.close();
 });
 
-test("the explainer teaches a private answer, placement, reveal and scoring", async (t) => {
+test("the explainer teaches regular placement first, with optional first-player practice", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   t.after(() => page.close());
   await page.goto(server.resolvedUrls.local[0]);
@@ -26,87 +26,129 @@ test("the explainer teaches a private answer, placement, reveal and scoring", as
   const demo = page.locator("#tutorial");
   const action = demo.locator(".demoActions .primary");
   const board = demo.locator("#practiceBoard.lineBoard");
-  await demo.locator('[data-step="1"]').waitFor();
-  await action.click();
+  const mine = board.locator(".mine");
   const input = demo.locator("#practiceAnswer input");
+  const lock = demo.locator("#practiceAnswer button");
+  const row = (name) => board.locator(".tag").filter({ hasText: name });
+  const order = () =>
+    board
+      .locator(".tag")
+      .evaluateAll((rows) =>
+        rows.sort((a, b) => a.offsetTop - b.offsetTop).map((tag) => tag.querySelector(".name").textContent),
+      );
+  const checkScore = async (points) => {
+    await page.waitForFunction(
+      (points) => document.querySelectorAll("#practiceBoard .right").length === points,
+      points,
+    );
+    assert.equal(await demo.locator(".demoScore strong").innerText(), points + " / 4");
+    await action.click();
+    await demo.locator('[data-step="6"]').waitFor();
+  };
+
+  await demo.locator('[data-step="1"]').waitFor();
+  const question = await demo.locator(".demoExample > strong").innerText();
+  await action.click();
   await input.fill("no");
-  await demo.locator("#practiceAnswer button").click();
+  await lock.click();
   await demo.locator("#practiceAnswer [role=alert]").waitFor();
   await input.fill("8");
-  await demo.locator("#practiceAnswer button").click();
-  const mine = board.locator(".mine");
+  await lock.click();
   await mine.waitFor();
   await page.evaluate(() => document.fonts.ready);
-  // The asker goes first: the line is empty except for the current player.
-  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["•••"]);
+
+  // The default is a later turn: the three other names are already in the line.
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "•••"]);
+  assert.equal(await mine.locator(".privateNumber").count(), 1);
+  assert.equal(await mine.evaluate((el) => el.classList.contains("tray")), true);
+  assert.equal(await action.isEnabled(), false);
   await mine.locator(".privateNumber").click();
   assert.equal(await mine.locator("b").innerText(), "8");
+  await mine.locator(".privateNumber").click();
+  const from = await mine.boundingBox();
+  const kim = await row("Kim").boundingBox();
+  const x = from.x + from.width / 2;
+  await page.mouse.move(x, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, kim.y + kim.height - 2);
+  await board.locator(".dropTarget").waitFor();
+  await page.mouse.up();
+  await board.locator(".dropTarget").waitFor({ state: "detached" });
+  const misplaced = await order();
+  assert.deepEqual([misplaced[0], misplaced[1], misplaced[3]], ["Alex", "Kim", "Sam"]);
   await action.click();
-  await board.locator(".tag").filter({ hasText: "Alex" }).waitFor();
+  await demo.locator('[data-step="4"]').waitFor();
+  assert.equal(await mine.count(), 0, "a later player cannot make the final move");
+  assert.equal(await row("Alex").evaluate((el) => el.classList.contains("ghost")), true);
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
+  await action.click();
+  await row("Sam").locator(".flip").waitFor();
+  assert.equal(await board.locator(".flip").count(), 1);
+  assert.equal(await row("Alex").locator("b").innerText(), "?");
+  await board.locator(".wrong").waitFor();
+  await checkScore(3);
+
+  // On retry, put yourself above Alex. Only Alex can use the final move and take the top spot.
+  await demo.locator(".demoAgain").click();
+  await mine.waitFor();
+  assert.equal(await mine.evaluate((el) => el.classList.contains("tray")), true);
+  for (let i = 0; i < 4; i++) await mine.press("ArrowUp");
+  assert.equal((await order())[1], "Alex");
+  await action.click();
+  await demo.locator('[data-step="4"]').waitFor();
+  assert.equal((await order())[1], "Alex");
+  await page.waitForFunction(() => !document.querySelector(".demoActions .primary").disabled);
+  assert.equal((await order())[0], "Alex");
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
+  await action.click();
+  await checkScore(4);
+
+  // The player can optionally practice asking first in a fresh example round.
+  await demo.locator(".demoOtherRole").click();
+  await demo.locator('[data-step="1"]').waitFor();
+  assert.notEqual(await demo.locator(".demoExample > strong").innerText(), question);
+  await action.click();
+  await lock.click();
+  await mine.waitFor();
+  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["•••"]);
+  await action.click();
+  await row("Alex").waitFor();
   assert.equal(await board.locator(".tag").count(), 2);
   assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?"]);
-  await board.locator(".tag").filter({ hasText: "Sam" }).waitFor();
+  await row("Sam").waitFor();
   assert.equal(await board.locator(".tag").count(), 4);
-  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
-  assert.equal(await mine.count(), 0);
   await action.click();
   await demo.locator('[data-step="4"]').waitFor();
   await mine.waitFor();
   assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "•••"]);
   const stayLabel = await action.innerText();
-  // Only the first player gets a final move, with a dynamic drop target.
-  const from = await mine.boundingBox();
-  const first = await board.locator(".tag").first().boundingBox();
-  const x = from.x + from.width / 2;
-  await page.mouse.move(x, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(x, first.y + first.height - 2);
-  await board.locator(".dropTarget").waitFor();
-  await page.mouse.up();
-  await board.locator(".dropTarget").waitFor({ state: "detached" });
-  assert.notEqual(await action.innerText(), stayLabel);
-  // Return to the original (imperfect) position and keep it.
-  await mine.press("ArrowDown");
-  assert.equal(await action.innerText(), stayLabel);
-  await action.click();
-  await demo.locator('[data-step="5"]').waitFor();
-  assert.deepEqual(await board.locator(".tag b").allTextContents(), ["?", "?", "?", "?"]);
-  await board.locator(".tag").filter({ hasText: "Sam" }).locator(".flip").waitFor();
-  assert.equal(await board.locator(".flip").count(), 1);
-  assert.equal(await board.locator(".tag").filter({ hasText: "Alex" }).locator("b").innerText(), "?");
-  await board.locator(".wrong").waitFor();
-  await page.waitForFunction(() => document.querySelectorAll("#practiceBoard .right").length === 3);
-  assert.equal(await demo.locator(".demoScore strong").innerText(), "3 / 4");
-  await action.click();
-  await demo.locator('[data-step="6"]').waitFor();
-  await demo.locator(".demoAgain").click();
-  await demo.locator('[data-step="4"]').waitFor();
   await mine.press("ArrowUp");
   assert.notEqual(await action.innerText(), stayLabel);
   await action.click();
-  await page.waitForFunction(() => document.querySelectorAll("#practiceBoard .right").length === 4);
-  assert.equal(await demo.locator(".demoScore strong").innerText(), "4 / 4");
-  await action.click();
+  await checkScore(4);
+
+  // Equal values belong in the same correctly ordered sequence. Staying is also valid.
   await demo.locator(".demoAgain").click();
-  // Back through the opening of the line to edit the answer.
   await demo.locator(".demoBack").click();
   await demo.locator(".demoBack").click();
-  // Equal values belong in the same correctly ordered sequence.
-  await input.fill("5");
-  await demo.locator("#practiceAnswer button").click();
+  await input.fill("6");
+  await lock.click();
   await action.click();
-  await board.locator(".tag").filter({ hasText: "Sam" }).waitFor();
+  await row("Sam").waitFor();
   await action.click();
   assert.equal(await action.innerText(), stayLabel);
   await action.click();
-  await page.waitForFunction(() => document.querySelectorAll("#practiceBoard .right").length === 4);
-  assert.equal(await demo.locator(".demoScore strong").innerText(), "4 / 4");
+  await checkScore(4);
   assert.equal(await board.locator(".wrong").count(), 0);
-  await action.click();
   await action.click();
   await demo.waitFor({ state: "hidden" });
   await page.click(".welcome button.link");
   await demo.locator('[data-step="1"]').waitFor();
+  assert.equal(
+    await demo.locator(".demoExample > strong").innerText(),
+    question,
+    "the default is restored when reopened",
+  );
   await page.keyboard.press("Escape");
   await demo.waitFor({ state: "hidden" });
 });
