@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import { PrivateNumber } from "./PrivateNumber";
+import "./mobile.css";
 import { Creature } from "../creature/Creature";
 import { colourOf, isPale } from "../creature/look";
 import { restOfLine } from "../game/state";
@@ -27,6 +29,12 @@ export function Board({ view }: { view: View }) {
   const [dragging, setDragging] = useState(false);
   const others = restOfLine(game);
 
+  const shown = reveal?.shown.size;
+  const active = shown ? game.line[game.line.length - shown] : myTurn ? session.me : undefined;
+  useLayoutEffect(() => {
+    if (!active || drag.current) return;
+    tags.current.get(active)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [active, session.preview, game.version]);
   const stopDragging = () => {
     drag.current = null;
     setDragging(false);
@@ -108,45 +116,97 @@ export function Board({ view }: { view: View }) {
   };
 
   return (
-    <div id="board" ref={board}>
-      <p>{t("most")}</p>
-      <p id="least">{t("least")}</p>
-      {lineUp(view, others).map(({ id, order, kind, answer }) => {
-        const { name = "", look = 0 } = game.entries[id] ?? {};
-        const isMe = id === session.me;
-        const style: CSSProperties = { order, background: colourOf(look), color: isPale(look) ? "#23150d" : "#fff" };
-        const handles = isMe && myTurn && { tabIndex: 0, "aria-label": t("dragLabel"), onPointerDown: grab, onKeyDown };
-        return (
-          <div
-            key={id}
-            ref={(tag) => {
-              if (tag) tags.current.set(id, tag);
-              return () => {
-                tags.current.delete(id);
-              };
-            }}
-            className={`tag ${kind} ${isMe && dragging ? "drag" : ""}`}
-            style={style}
-            {...handles}
-          >
-            <Creature look={look} outlined />
-            <span className="name">
-              {name || t("guest")}
-              {isMe && ` ${t("youTag")}`}
+    <>
+      <div className="turnQueue">
+        {game.phase === "place" &&
+          game.order.slice(game.turn).map((id) => (
+            <span key={id} title={game.entries[id]?.name}>
+              <Creature look={game.entries[id]?.look ?? 0} />
             </span>
-            {/* The key makes the number flip over when it is revealed. */}
-            <b key={reveal?.shown.has(id) ? "shown" : "secret"} className={reveal?.shown.has(id) ? "flip" : ""}>
-              {answer === null ? "?" : formatNumber(answer)}
-            </b>
-            {kind === "right" && (
-              <em className="plus" aria-hidden="true">
-                +1
-              </em>
-            )}
-          </div>
-        );
-      })}
-    </div>
+          ))}
+      </div>
+      <div
+        id="board"
+        data-density={game.order.length > 8 ? "small" : game.order.length > 5 ? "medium" : "large"}
+        ref={board}
+      >
+        <span className="srOnly" aria-live="polite">
+          {[...lineUp(view, others)]
+            .sort((a, b) => a.order - b.order)
+            .map(({ id, answer, order }, i) =>
+              order === TRAY
+                ? ""
+                : i +
+                  1 +
+                  ". " +
+                  game.entries[id]?.name +
+                  (answer !== null && reveal?.shown.has(id) ? " " + formatNumber(answer) : ""),
+            )
+            .join(", ")}
+        </span>
+        {myTurn &&
+          others.length > 0 &&
+          Array.from({ length: others.length + 1 }, (_, i) =>
+            session.preview === i ? null : (
+              <button
+                type="button"
+                key={i}
+                style={{ order: 2 * i + 1 }}
+                className="slot"
+                aria-label={t("insertHere", { n: i + 1 })}
+                onClick={() => session.movePreview(i)}
+              >
+                +
+              </button>
+            ),
+          )}
+        <p>{t("most")}</p>
+        <p id="least">{t("least")}</p>
+        {lineUp(view, others).map(({ id, order, kind, answer }) => {
+          const { name = "", look = 0 } = game.entries[id] ?? {};
+          const isMe = id === session.me;
+          const style: CSSProperties = { order, background: colourOf(look), color: isPale(look) ? "#23150d" : "#fff" };
+          const handles = isMe &&
+            myTurn && { tabIndex: 0, "aria-label": t("dragLabel"), onPointerDown: grab, onKeyDown };
+          return (
+            <div
+              key={id}
+              ref={(tag) => {
+                if (tag) tags.current.set(id, tag);
+                return () => {
+                  tags.current.delete(id);
+                };
+              }}
+              aria-hidden={!isMe || !myTurn || undefined}
+              className={`tag ${kind} ${isMe && dragging ? "drag" : ""}`}
+              style={style}
+              {...handles}
+            >
+              <Creature look={look} outlined />
+              <span className="name">
+                {name || t("guest")}
+                {isMe && ` ${t("youTag")}`}
+              </span>
+              {/* The key makes the number flip over when it is revealed. */}
+              <b key={reveal?.shown.has(id) ? "shown" : "secret"} className={reveal?.shown.has(id) ? "flip" : ""}>
+                {answer === null ? (
+                  "?"
+                ) : isMe && !reveal?.shown.has(id) ? (
+                  <PrivateNumber value={answer} />
+                ) : (
+                  formatNumber(answer)
+                )}
+              </b>
+              {kind === "right" && (
+                <em className="plus" aria-hidden="true">
+                  +1
+                </em>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -193,7 +253,7 @@ function kindOf({ reveal }: View, id: PlayerId) {
 /** Until the reveal, players only see their own. */
 function visibleAnswer({ session, game, reveal }: View, id: PlayerId): number | null {
   if (reveal?.shown.has(id)) return game.entries[id]?.answer ?? null;
-  if (id === session.me && session.answer && session.hasAnswered) return session.answer.value;
+  if (id === session.me && session.isMyTurn && session.answer && session.hasAnswered) return session.answer.value;
   return null;
 }
 

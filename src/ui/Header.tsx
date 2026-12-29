@@ -5,35 +5,48 @@ import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
 import { InviteIcon, PeopleIcon, PencilIcon } from "./icons";
 
-export const Header = ({ session }: { session: Session }) => (
-  <header>
-    <h1>Fun Facts</h1>
-    <label htmlFor="nick">
-      <span>{t("yourName")}</span>
-      <input
-        id="nick"
-        maxLength={MAX_NAME}
-        autoComplete="off"
-        placeholder={session.defaultName || t("guest")}
-        value={session.name}
-        onChange={(event) => session.setName(event.target.value)}
-      />
-      <PencilIcon />
-    </label>
-    <select
-      id="lang"
-      aria-label={t("language")}
-      value={currentLanguage()}
-      onChange={(event) => setLanguage(event.target.value)}
-    >
-      {languages.map(({ code, name }) => (
-        <option key={code} value={code}>
-          {name}
-        </option>
-      ))}
-    </select>
-  </header>
-);
+export function Header({ session }: { session: Session }) {
+  const [expanded, setExpanded] = useState(false);
+  const compact = ["place", "adjust", "reveal"].includes(session.game.phase);
+  return (
+    <header className={compact ? "compact" : ""}>
+      <h1>Fun Facts</h1>
+      {compact && (
+        <button className="chip" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {t("settings")}
+        </button>
+      )}
+      {(!compact || expanded) && (
+        <>
+          <label htmlFor="nick">
+            <span>{t("yourName")}</span>
+            <input
+              id="nick"
+              maxLength={MAX_NAME}
+              autoComplete="off"
+              placeholder={session.defaultName || t("guest")}
+              value={session.name}
+              onChange={(event) => session.setName(event.target.value)}
+            />
+            <PencilIcon />
+          </label>
+          <select
+            id="lang"
+            aria-label={t("language")}
+            value={currentLanguage()}
+            onChange={(event) => setLanguage(event.target.value)}
+          >
+            {languages.map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+    </header>
+  );
+}
 
 interface StatusBarProps {
   session: Session;
