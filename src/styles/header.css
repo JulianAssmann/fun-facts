@@ -143,15 +143,12 @@ header label svg {
   }
 }
 .roleStatus {
-  max-width: 100%;
   margin-left: auto;
 }
 .roleStatus:empty {
   display: none;
 }
 .adminBadge {
-  white-space: nowrap;
-  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -168,18 +165,19 @@ button.adminBadge {
   min-height: 40px;
   padding: 0 10px 0 12px;
 }
-.adminBadge bdi {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .adminBadge svg {
-  flex: none;
   width: 17px;
   height: 17px;
 }
 .adminBadge .arrow {
   width: 14px;
   height: 14px;
+}
+.crewAdmin svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 @media (max-width: 470px) {
   #bar:has(#invite):has(.adminBadge) #live {

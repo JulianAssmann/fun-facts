@@ -76,11 +76,11 @@ for (const n of [2, 4, 8, 12])
     await a.waitForSelector("#many");
     await Promise.all(Array.from({ length: n - 1 }, (_, i) => add(i + 1)));
     await a.waitForFunction((n) => document.querySelectorAll("#crew button").length === n, n);
-    await a.click("#go");
     const guest = ps[1];
-    await guest.locator(".adminBadge").filter({ hasText: "Guest 1" }).waitFor();
-    assert.equal(await guest.locator("#manage").count(), 0);
-    assert.equal(await guest.locator('.adminBadge, #crew [aria-label="Admin"]').count(), 1);
+    await guest.locator("#crew button").filter({ hasText: "Guest 1" }).locator(".crewAdmin").waitFor();
+    assert.equal(await guest.locator("#bar .adminBadge").count(), 0);
+    assert.equal(await guest.locator("#crew .crewAdmin").count(), 1);
+    await a.click("#go");
     await a.fill("#idea", "How many countries?");
     await a.click("#suggest");
     await Promise.all(
@@ -95,7 +95,7 @@ for (const n of [2, 4, 8, 12])
       const p = ps[i];
       if (i > 0) {
         await p.waitForSelector("#up");
-        assert.match(await p.locator(".adminBadge").innerText(), /Guest 1/);
+        assert.equal(await p.locator("#bar .adminBadge").count(), 0);
         await p.click("#up");
       }
       await p.click("#go");
@@ -116,8 +116,10 @@ for (const n of [2, 4, 8, 12])
       await a.click("#manage");
       await a.click("#people li:first-child button:first-child");
       await guest.waitForSelector("#manage");
-      await a.locator(".adminBadge").filter({ hasText: "Guest 2" }).waitFor();
-      assert.equal(await a.locator("#manage").count(), 0);
+      await a.locator("#crew button").filter({ hasText: "Guest 2" }).locator(".crewAdmin").waitFor();
+      assert.equal(await a.locator("#bar .adminBadge").count(), 0);
+      assert.equal(await a.locator("#crew .crewAdmin").count(), 1);
+      assert.equal(await guest.locator("#crew .crewAdmin").count(), 0);
     }
     if (n === 4) {
       await a.evaluate(() => {

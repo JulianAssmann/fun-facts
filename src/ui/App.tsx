@@ -78,7 +78,7 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
   return (
     <>
       <StatusBar
-        view={view}
+        session={session}
         access={access}
         onInvite={() => setDialog("invite")}
         onManage={() => setDialog("manage")}
