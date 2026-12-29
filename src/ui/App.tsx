@@ -14,6 +14,8 @@ import { LookDialog } from "./LookDialog";
 import { ManageDialog } from "./ManageDialog";
 import { Removed } from "./Removed";
 import { PasswordDialog } from "./PasswordDialog";
+import { t } from "../i18n";
+import { Readiness } from "./Readiness";
 import { hint } from "./hint";
 import { describe } from "./view";
 import type { View } from "./view";
@@ -78,11 +80,23 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
         onInvite={() => setDialog("invite")}
         onManage={() => setDialog("manage")}
       />
-      <main>
+      {session.status !== "connected" && session.game.admin && (
+        <div className="recovery" role="status">
+          <section>
+            <h2 className="big">
+              {t(session.connection.error ?? (session.connection.online ? "syncing" : "resuming"))}
+            </h2>
+            <p>{t("reconnectHint")}</p>
+          </section>
+        </div>
+      )}
+      <main inert={!session.isSynced}>
         <Card view={view} />
         <p id="say" aria-live="polite">
           {hint(view)}
         </p>
+        {session.rejected && <div role="alert">{t("rejected")}</div>}
+        {view.phase === "answer" && <Readiness key={session.game.questionNo} view={view} />}
         <Latecomers view={view} />
         {liningUp && <Board view={view} />}
         <Actions view={view} />

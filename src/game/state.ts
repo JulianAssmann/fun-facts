@@ -42,6 +42,7 @@ export interface Game {
   admin: PlayerId | "";
   /** Those in the running game; empty in the lobby. */
   players: PlayerId[];
+  seats: Record<string, string>;
   /** Removed by the admin; they can't come back into this room. */
   banned: PlayerId[];
   /** Writes the question and starts the line. Goes round in the order of the ids. */
@@ -68,6 +69,7 @@ export const newGame = (): Game => ({
   phase: "lobby",
   admin: "",
   players: [],
+  seats: {},
   banned: [],
   asker: "",
   question: "",
@@ -109,6 +111,17 @@ export function sanitize(raw: unknown): Game | null {
   if (!Array.isArray(history) || history.length > MAX_ROUNDS || !history.every(isResult)) return null;
   if ((phase === "lobby") !== (players.length === 0)) return null;
 
+  if (players.some((id) => banned.includes(id))) return null;
+  if (isId(admin) && banned.includes(admin)) return null;
+  if ((phase === "place" || phase === "adjust") && order.some((id) => !players.includes(id))) return null;
+  if (phase === "place" && (turn !== line.length || order.slice(0, turn).some((id) => !line.includes(id)))) return null;
+  if (phase === "adjust" && (turn !== 0 || line.length !== order.length)) return null;
+  if (["ask", "answer", "lobby"].includes(phase) && (line.length || order.length || turn)) return null;
+  if (phase === "lobby" && history.length) return null;
+  if (rounds && history.length > rounds) return null;
+  const seats: Record<string, string> = {};
+  for (const id of players)
+    if (isRecord(raw.seats) && typeof raw.seats[id] === "string") seats[id] = cleanText(raw.seats[id], MAX_NAME);
   const entries: Record<PlayerId, Entry> = {};
   for (const id of order) {
     const entry = isRecord(raw.entries) ? raw.entries[id] : null;
@@ -128,6 +141,7 @@ export function sanitize(raw: unknown): Game | null {
     phase,
     admin: isId(admin) ? admin : "",
     players: [...players],
+    seats,
     banned: [...banned],
     asker: isId(asker) ? asker : "",
     question,

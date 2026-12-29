@@ -53,7 +53,7 @@ Browsers connect to each other with WebRTC, through [PeerJS](https://peerjs.com)
 - **Introductions:** browsers find each other through PeerJS's free public server. It offers no uptime guarantee. To run your own, install the npm package `peer` and enter its address in `src/config.ts`.
 - **Networks:** strict company networks and some VPNs block WebRTC. A phone on mobile data is the usual way round.
 - **Privacy:** PeerJS's server, its relay servers and Google's STUN server see players' IP addresses, and players' browsers can see each other's. Without a password, anyone with an invite link can join.
-- **Trust:** answers stay on your device until you place your name, and you can change yours until the reveal starts. After that they are hidden on screen, but a determined player could find them in the browser's developer tools.
+- **Trust:** answers stay on your device until you place your name, and you can change yours until the line-up starts. After that they are hidden on screen, but a determined player could find them in the browser's developer tools.
 
 ## The code
 
@@ -68,7 +68,7 @@ Browsers connect to each other with WebRTC, through [PeerJS](https://peerjs.com)
 | `src/hosts/`     | Entry points: `web.tsx` for this website, `claude.tsx` for the version on claude.ai (`npm run build:claude`). |
 | `src/styles/`    | One style sheet per part of the page.                                                                         |
 
-Every page holds the whole game state with a version number, and all pages adopt the newest. A move in `src/game/moves.ts` returns only what changes. `src/session.ts` applies it and shares the result. State from other pages is checked in `sanitize` before it is used.
+The web relay validates player commands and shares versioned snapshots. See [the multiplayer protocol and browser tests](ARCHITECTURE.md).
 
 ## Licences
 
