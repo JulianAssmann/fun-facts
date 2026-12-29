@@ -1,6 +1,6 @@
 // Which room this page belongs to, and its optional password.
 //
-// The room code is in the address after the #; without one, a new room is made. "lock-" marks a room with a
+// The room code is in the address after the #; without one, show the welcome screen. "lock-" marks a room with a
 // password. The password is never sent: the room's real id is derived from password and code, so the link
 // alone doesn't say where to connect. A wrong password leads to an empty room.
 
@@ -23,16 +23,21 @@ async function deriveRoomId(code: string, password: string) {
   return [...new Uint8Array(bits)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+export const validCode = (code: string) => /^(lock-)?[a-z0-9]{4,20}$/.test(code);
 export class RoomAccess {
+  #memoryId: string | null = null;
+  join(input: string) {
+    const code = input.trim().replace(/^#/, "").toLowerCase();
+    if (!validCode(code)) return false;
+    location.hash = code;
+    return true;
+  }
   code = codeFromAddress();
   /** True right after a password was set, when there is a new link to send. */
   justProtected = Boolean(tabStorage.get("funfacts-share"));
 
   constructor() {
-    if (!/^(lock-)?[a-z0-9]{4,20}$/.test(this.code)) {
-      this.code = randomCode();
-      history.replaceState(null, "", "#" + this.code);
-    }
+    if (!validCode(this.code)) this.code = "";
     tabStorage.set("funfacts-share", null);
     addEventListener("hashchange", () => {
       if (codeFromAddress() !== this.code) location.reload();
@@ -59,19 +64,23 @@ export class RoomAccess {
 
   /** The id to connect with, or null if the password is still needed. */
   get roomId(): string | null {
+    if (!this.code) return null;
     if (!this.isLocked) return this.code;
+    if (this.#memoryId) return this.#memoryId;
     const id = tabStorage.get(keyFor(this.code));
     return typeof id === "string" ? id : null;
   }
 
   async enterPassword(password: string) {
-    tabStorage.set(keyFor(this.code), await deriveRoomId(this.code, password));
+    this.#memoryId = await deriveRoomId(this.code, password);
+    tabStorage.set(keyFor(this.code), this.#memoryId);
   }
 
   /** Moves to a new, protected room by reloading. */
   async protect(password: string) {
     const code = "lock-" + randomCode();
     tabStorage.set(keyFor(code), await deriveRoomId(code, password));
+    if (!tabStorage.get(keyFor(code))) throw new Error("No session storage");
     tabStorage.set("funfacts-own", code);
     tabStorage.set("funfacts-share", true);
     location.hash = code;

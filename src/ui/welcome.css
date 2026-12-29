@@ -1,0 +1,127 @@
+.welcome {
+  text-align: center;
+}
+.welcome #card {
+  max-width: 480px;
+  width: 100%;
+  margin-inline: auto;
+}
+.cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  background: none;
+  padding: 34px 0 16px;
+}
+.cast .creature {
+  width: 24%;
+  transform: rotate(-9deg);
+}
+.cast .creature:nth-child(2) {
+  width: 34%;
+  transform: none;
+}
+.cast .creature:last-child {
+  transform: rotate(9deg);
+}
+.welcome h2 {
+  font-size: clamp(28px, 6vw, 42px);
+  text-wrap: balance;
+}
+.createRoom,
+.welcome form button {
+  background: var(--good);
+  color: white;
+  min-height: 54px;
+  border-radius: 16px;
+  padding: 8px 16px;
+  font-weight: 700;
+}
+.createRoom {
+  font-size: 24px;
+  width: 100%;
+  margin: 24px 0 14px;
+  font-weight: 400;
+}
+.welcome form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.welcome input {
+  flex: 1;
+  background: white;
+  border: 2px solid;
+  border-radius: 16px;
+  color: var(--cink);
+  padding: 0 12px;
+  text-transform: uppercase;
+}
+.welcome form button {
+  background: var(--cink);
+}
+#tutorial .demo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  border-radius: 14px;
+  background: #ffeac4;
+  font-weight: 700;
+  padding: 4px;
+}
+#tutorial .demo.self {
+  background: var(--good);
+  color: white;
+  margin-block: 6px;
+}
+#tutorial .creature {
+  width: 40px;
+  height: 40px;
+}
+#tutorial .gap {
+  padding: 0;
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  color: var(--good);
+  font-weight: bold;
+}
+#share {
+  text-align: center;
+}
+#share svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: auto;
+}
+#share code {
+  display: block;
+  font:
+    700 22px Rubik,
+    sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+#gate label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+#gate input[type="checkbox"] {
+  height: 20px;
+  width: 20px;
+}
+.welcome #card {
+  margin-block: auto;
+}
+.welcome .createRoom {
+  margin: 24px 0 14px;
+}
+.welcome h2.big {
+  margin: 0;
+}

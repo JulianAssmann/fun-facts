@@ -18,9 +18,7 @@ npm run format   # format the code
 
 In **Settings > Pages**, set the source to **GitHub Actions**. From then on, every push to `main` runs the tests, builds the game and puts it online (see `.github/workflows/deploy.yml`). If a test fails, the live version stays as it is.
 
-To play, open the page. It creates a room and adds its code after the `#`. Press **Einladen** (Invite), copy the link and send it to the other players.
-
-Each address without a code opens a new room, so several groups can play at once.
+Choose **Spiel erstellen** to create a room. Under **Einladen**, show the locally generated QR code, share the link, or read the room code aloud. Players can enter it on the start screen. An invitation opens the room directly. The optional practice round under **So geht’s** appears on your first lobby visit.
 
 ## Languages
 
