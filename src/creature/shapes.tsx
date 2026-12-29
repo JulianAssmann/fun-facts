@@ -259,7 +259,7 @@ export const EXTRAS: (() => ReactNode)[] = [
   // pirate hat
   () => (
     <>
-      <Shape d="M14 14Q22-14 50-14t36 28Q68 4 50 4T14 14Z" colour={DARK} outline={3} />
+      <Shape d="M14 14Q22-14 50-14t36 28Q66 17 50 17T14 14Z" colour={DARK} outline={3} />
       <Dot x={50} y={-6} r={4} colour="#fff" />
       <Stroke d="M43 0l14-4M43-4l14 4" width={2.5} colour="#fff" />
     </>
