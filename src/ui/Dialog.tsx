@@ -5,11 +5,12 @@ interface Props {
   id: string;
   open: boolean;
   onClose?: () => void;
+  descriptionId?: string;
   children: ReactNode;
 }
 
 /** A popup. It closes with Esc or a press outside, unless there is no `onClose`. */
-export function Dialog({ id, open, onClose, children }: Props) {
+export function Dialog({ id, open, onClose, descriptionId, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -31,7 +32,14 @@ export function Dialog({ id, open, onClose, children }: Props) {
   };
 
   return (
-    <dialog id={id} ref={ref} aria-labelledby={`${id}-title`} onClose={closed} onPointerDown={pressed}>
+    <dialog
+      id={id}
+      ref={ref}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={descriptionId}
+      onClose={closed}
+      onPointerDown={pressed}
+    >
       {open && children}
     </dialog>
   );

@@ -109,6 +109,16 @@ dialog .stack {
 }
 
 /* managing players */
+#manager {
+  overflow-wrap: anywhere;
+}
+#manager .buttons > button {
+  max-width: 100%;
+  white-space: normal;
+}
+#manager .buttons:has(#promote) > button {
+  flex: 1 1 auto;
+}
 #people {
   display: grid;
   gap: 10px;

@@ -182,12 +182,39 @@ for (const n of [2, 4, 8, 12])
     );
     if (n === 2) {
       await a.click("#manage");
-      await a.click("#people li:first-child button:first-child");
+      const promote = a.locator("#people li:first-child button:first-child");
+      const confirmation = a.locator("#manager #promote");
+      const originalAdmin = await a.evaluate(() => JSON.parse(sessionStorage.getItem("funfacts-session")).game.admin);
+      const gameState = async (p) => p.evaluate(() => JSON.parse(sessionStorage.getItem("funfacts-session")).game);
+      await promote.click();
+      await confirmation.waitFor();
+      assert.equal(await a.locator("#manager #spare").evaluate((el) => el === document.activeElement), true);
+      assert.equal((await gameState(a)).admin, originalAdmin);
+      assert.equal((await gameState(guest)).admin, originalAdmin);
+      // Cancel returns to the player list without transferring the role.
+      await a.click("#manager #spare");
+      await promote.waitFor();
+      assert.equal(await promote.evaluate((el) => el === document.activeElement), true);
+      assert.equal((await gameState(a)).admin, originalAdmin);
+      await promote.click();
+      await a.keyboard.press("Escape");
+      await a.locator("#manager").waitFor({ state: "hidden" });
+      assert.equal((await gameState(a)).admin, originalAdmin);
+      await a.click("#manage");
+      await promote.click();
+      const beforeTransfer = await gameState(a);
+      await confirmation.click();
       await guest.waitForSelector("#manage");
       await a.locator("#crew button").filter({ hasText: "Guest 2" }).locator(".crewAdmin").waitFor();
       assert.equal(await a.locator("#bar .adminBadge").count(), 0);
       assert.equal(await a.locator("#crew .crewAdmin").count(), 1);
       assert.equal(await guest.locator("#crew .crewAdmin").count(), 0);
+      assert.equal(await a.locator("#manage").count(), 0);
+      const afterTransfer = await gameState(a);
+      assert.notEqual(afterTransfer.admin, originalAdmin);
+      assert.deepEqual(afterTransfer.history, beforeTransfer.history);
+      assert.deepEqual(afterTransfer.players, beforeTransfer.players);
+      assert.equal(afterTransfer.phase, beforeTransfer.phase);
     }
     if (n === 4) {
       await a.evaluate(() => {
