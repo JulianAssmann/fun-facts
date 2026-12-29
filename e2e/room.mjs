@@ -80,6 +80,7 @@ for (const n of [2, 4, 8, 12])
     const guest = ps[1];
     await guest.locator(".adminBadge").filter({ hasText: "Guest 1" }).waitFor();
     assert.equal(await guest.locator("#manage").count(), 0);
+    assert.equal(await guest.locator('.adminBadge, #crew [aria-label="Admin"]').count(), 1);
     await a.fill("#idea", "How many countries?");
     await a.click("#suggest");
     await Promise.all(

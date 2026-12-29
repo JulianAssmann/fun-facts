@@ -181,12 +181,6 @@ button.adminBadge {
   width: 14px;
   height: 14px;
 }
-.crewAdmin svg {
-  width: 16px;
-  height: 16px;
-  margin-right: 4px;
-  vertical-align: -2px;
-}
 @media (max-width: 470px) {
   #bar:has(#invite):has(.adminBadge) #live {
     flex-basis: 100%;

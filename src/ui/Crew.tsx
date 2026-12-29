@@ -1,7 +1,6 @@
 import { Creature } from "../creature/Creature";
 import { t } from "../i18n";
 import type { Person } from "../session";
-import { CrownIcon } from "./icons";
 import type { View } from "./view";
 
 const MAX_SHOWN = 24;
@@ -29,14 +28,7 @@ export function Crew({ view, onEdit }: { view: View; onEdit: () => void }) {
               onClick={onEdit}
             >
               <Creature look={person.look} asleep={away} ready={ready} />
-              <strong>
-                {!isMe && id === view.game.admin && (
-                  <span className="crewAdmin" role="img" aria-label={t("admin")} title={t("admin")}>
-                    <CrownIcon />
-                  </span>
-                )}
-                {person.name || t("guest")}
-              </strong>
+              <strong>{person.name || t("guest")}</strong>
               <small>{[isMe && t("you"), status(view, person)].filter(Boolean).join(", ")}</small>
             </button>
           );

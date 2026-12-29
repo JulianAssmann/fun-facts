@@ -11,7 +11,7 @@ export function hint(view: View): string {
     case "waiting":
       return t(session.players.length ? "lateText" : "lateEmpty");
     case "lobby": {
-      if (!session.isAdmin) return t("lobbyWait", { name: view.adminName });
+      if (!session.isAdmin) return t("lobbyWait");
       const count = session.people.length;
       return t(count < 2 ? "lobbyAlone" : count > MAX_PLAYERS ? "lobbyFull" : "lobbyReady", { max: MAX_PLAYERS });
     }
