@@ -2,6 +2,7 @@ import { MAX_NAME } from "../game/state";
 import { currentLanguage, languages, setLanguage, t } from "../i18n";
 import { ResponsiveHeader } from "./ResponsiveHeader";
 import type { RoomAccess } from "../net/access";
+import type { View } from "./view";
 import type { Session } from "../session";
 import { InviteIcon, CrownIcon, PencilIcon } from "./icons";
 
@@ -38,7 +39,7 @@ export const Header = ({ session }: { session: Session }) => (
 );
 
 interface StatusBarProps {
-  session: Session;
+  view: View;
   /** Missing where the host decides who may join. */
   access: RoomAccess | undefined;
   onInvite: () => void;
@@ -46,7 +47,8 @@ interface StatusBarProps {
 }
 
 /** Who is here. */
-export function StatusBar({ session, access, onInvite, onManage }: StatusBarProps) {
+export function StatusBar({ view, access, onInvite, onManage }: StatusBarProps) {
+  const { session, game, adminName } = view;
   const alone = session.connection.online && session.people.length === 1;
   const maybeWrongPassword = Boolean(access?.isLocked && !access.isOwn);
 
@@ -60,29 +62,30 @@ export function StatusBar({ session, access, onInvite, onManage }: StatusBarProp
         </button>
       )}
       <div className="roleStatus" role="status">
-        {session.isAdmin &&
-          (session.people.length > 1 ? (
-            <button
-              type="button"
-              className="adminBadge"
-              id="manage"
-              onClick={onManage}
-              title={t("manageTitle")}
-              aria-label={t("admin") + " · " + t("manageTitle")}
-              aria-haspopup="dialog"
-            >
-              <CrownIcon />
-              {t("admin")}
-              <svg viewBox="0 0 16 16" className="icon arrow" aria-hidden="true">
-                <path d="m4 6 4 4 4-4" />
-              </svg>
-            </button>
-          ) : (
-            <span className="adminBadge">
-              <CrownIcon />
-              {t("admin")}
-            </span>
-          ))}
+        {session.isAdmin && session.people.length > 1 ? (
+          <button
+            type="button"
+            className="adminBadge"
+            id="manage"
+            onClick={onManage}
+            title={t("manageTitle")}
+            aria-label={t("admin") + " · " + t("manageTitle")}
+            aria-haspopup="dialog"
+          >
+            <CrownIcon />
+            {t("admin")}
+            <svg viewBox="0 0 16 16" className="icon arrow" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </button>
+        ) : game.admin ? (
+          <span className="adminBadge">
+            <CrownIcon />
+            {t("admin")}
+            {!session.isAdmin && " ·"}
+            {!session.isAdmin && <bdi>{adminName}</bdi>}
+          </span>
+        ) : null}
       </div>
       {access && alone && maybeWrongPassword && (
         <button id="wrong" type="button" className="link" onClick={() => access.forgetPassword()}>
