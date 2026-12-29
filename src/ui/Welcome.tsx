@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Creature } from "../creature/Creature";
 import { t } from "../i18n";
 import type { RoomAccess } from "../net/access";
@@ -55,6 +55,18 @@ export function Rules({ session, firstVisit = false }: { session: Session; first
     setOpen(false);
   };
   const won = choice === 1;
+  const players = [
+    { name: "Alex", look: 4, value: 12 },
+    { name: "Kim", look: 8708, value: 5 },
+    { name: "Sam", look: 17412, value: 2 },
+  ];
+  const answer = (
+    <div className="demo self">
+      <Creature look={session.look} outlined />
+      {t(won ? "you" : "demoAnswer")}
+      <strong className="big">8</strong>
+    </div>
+  );
   return (
     <>
       <button
@@ -67,38 +79,53 @@ export function Rules({ session, firstVisit = false }: { session: Session; first
         {t("rules")}
       </button>
       <Dialog id="tutorial" open={open} onClose={close}>
-        <h2 className="big" id="tutorial-title">
-          {t("demoTitle")}
-        </h2>
-        <p>{t("demoIntro")}</p>
-        <p aria-live="polite">{t(won ? "demoWin" : choice === undefined ? "demoPlace" : "demoRetry")}</p>
-        {[12, 5, 2, null].map((n, i) => (
-          <div key={i}>
-            {choice === i ? (
-              <div className="demo self">
-                <Creature look={session.look} />
-                {t("you")} · 8
-              </div>
-            ) : (
-              !won && (
-                <button className="gap" aria-label={t("demoGap", { n: i + 1 })} onClick={() => choose(i)}>
-                  ＋
-                </button>
-              )
-            )}
-            {n && (
-              <div className="demo">
-                <Creature look={4356 + i * 8704} />
-                {["Alex", "Kim", "Sam"][i]} · {n}
-              </div>
-            )}
+        <div className="demoPrompt">
+          <div className="demoHeader">
+            <span>{t("demoRound")}</span>
+            <button type="button" onClick={close} aria-label={t("close")}>
+              <svg viewBox="0 0 24 24" className="icon" aria-hidden="true">
+                <path d="M6 6 18 18M6 18 18 6" />
+              </svg>
+            </button>
           </div>
-        ))}
-        <div className="stack">
-          <button className="primary big" onClick={close}>
-            {t("close")}
-          </button>
+          <h2 className="big" id="tutorial-title">
+            {t("demoTitle")}
+          </h2>
+          {!won && (
+            <>
+              <p>{t("demoIntro")}</p>
+              {answer}
+            </>
+          )}
+          <p className="demoHint" role="status">
+            {t(won ? "demoWin" : choice === undefined ? "demoPlace" : "demoRetry")}
+          </p>
         </div>
+        <div className={won ? "demoBoard complete" : "demoBoard"}>
+          {[...players, null].map((player, i) => (
+            <Fragment key={i}>
+              {won ? (
+                i === choice && answer
+              ) : (
+                <button type="button" className="gap" aria-label={t("demoGap", { n: i + 1 })} onClick={() => choose(i)}>
+                  <span aria-hidden="true">{choice === i ? "×" : "+"}</span>
+                </button>
+              )}
+              {player && (
+                <div className="demo">
+                  <Creature look={player.look} />
+                  {player.name}
+                  <strong className="big">{player.value}</strong>
+                </div>
+              )}
+            </Fragment>
+          ))}
+        </div>
+        {won && (
+          <button type="button" className="primary big" autoFocus onClick={close}>
+            {t("demoDone")}
+          </button>
+        )}
       </Dialog>
     </>
   );

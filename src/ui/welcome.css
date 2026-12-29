@@ -61,32 +61,168 @@
 .welcome form button {
   background: var(--cink);
 }
+#tutorial {
+  padding: 14px clamp(16px, 4vw, 24px) 18px;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.demoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.demoHeader span {
+  background: #ffcf4c;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.demoHeader button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  width: 44px;
+  background: transparent;
+  padding: 0;
+  border-radius: 50%;
+}
+.demoHeader .icon {
+  width: 24px;
+}
+#tutorial button:focus-visible {
+  outline-offset: -3px;
+}
+#tutorial h2 {
+  font-size: clamp(23px, 6.2vw, 28px);
+}
+#tutorial p {
+  margin: 8px 0 14px;
+}
+#tutorial .demoHint {
+  margin: 16px 0 6px;
+  font-weight: 600;
+}
+.demoBoard {
+  display: grid;
+}
+.demoBoard.complete {
+  gap: 8px;
+  margin: 18px 0;
+}
 #tutorial .demo {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 16px;
-  border-radius: 14px;
+  gap: 12px;
+  padding: 0 18px 0 12px;
+  min-height: 50px;
   background: #ffeac4;
-  font-weight: 700;
-  padding: 4px;
+  border-radius: 14px;
+  font-weight: 600;
+}
+#tutorial .demo strong {
+  margin-left: auto;
+  font-size: 24px;
 }
 #tutorial .demo.self {
   background: var(--good);
   color: white;
-  margin-block: 6px;
 }
 #tutorial .creature {
-  width: 40px;
-  height: 40px;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  /* The tallest hat reaches 27% above the avatar's view box. */
+  margin-block: 11px 5px;
 }
 #tutorial .gap {
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
   width: 100%;
   min-height: 44px;
   background: transparent;
   color: var(--good);
-  font-weight: bold;
+}
+#tutorial .gap::before,
+#tutorial .gap::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed #9bc9bd;
+}
+#tutorial .gap span {
+  width: 30px;
+  height: 30px;
+  font:
+    600 22px/30px Rubik,
+    sans-serif;
+  background: #d9f3ea;
+  border-radius: 50%;
+}
+#tutorial .gap:is(:hover, :focus-visible) span {
+  background: var(--good);
+  color: white;
+}
+#tutorial .gap:focus-visible {
+  outline: none;
+}
+#tutorial .gap:focus-visible span {
+  outline: 3px solid var(--cink);
+  outline-offset: 2px;
+}
+#tutorial .primary {
+  width: 100%;
+}
+#tutorial .primary:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -5px;
+}
+@media (max-width: 360px) {
+  #tutorial .demo {
+    gap: 8px;
+    padding-inline: 8px 12px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 640px) {
+  #tutorial {
+    padding-block: 8px;
+  }
+  #tutorial .demoHeader {
+    margin-bottom: 0;
+  }
+  #tutorial .demoHint {
+    margin-block: 10px 4px;
+  }
+  #tutorial p {
+    margin-block: 6px 10px;
+  }
+  #tutorial .demo {
+    min-height: 44px;
+  }
+  #tutorial .creature {
+    width: 30px;
+    height: 30px;
+    margin-block: 10px 4px;
+  }
+}
+#tutorial::backdrop {
+  backdrop-filter: blur(5px);
+}
+@media (min-width: 660px) and (max-height: 480px) {
+  #tutorial[open] {
+    width: min(760px, calc(100vw - 32px));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    align-items: center;
+  }
+  #tutorial .demoBoard {
+    grid-area: 1 / 2 / 3;
+  }
 }
 #share {
   text-align: center;
