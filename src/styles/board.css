@@ -1,4 +1,4 @@
-#board {
+.lineBoard {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -7,7 +7,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-#board::before {
+.lineBoard::before {
   content: "";
   position: absolute;
   left: 12px;
@@ -18,15 +18,15 @@
   background: var(--ink);
 }
 /* A name that is still below the line isn't part of it. */
-#board:has(.tag.tray)::before {
+.lineBoard:has(.tag.tray)::before {
   bottom: 118px;
 }
-#board p {
+.lineBoard p {
   margin: 0 0 0 -34px;
   font-weight: 700;
   order: -1;
 }
-#board #least {
+.lineBoard .least {
   order: 900;
 }
 .tag {

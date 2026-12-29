@@ -43,38 +43,29 @@ header.compact label {
   width: 38px;
   opacity: 1;
 }
-#board .slot {
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  height: 26px;
-  line-height: 20px;
-  text-align: center;
-  font-size: 21px;
-  font-weight: bold;
-  border-radius: 8px;
-  position: relative;
-}
-#board .slot:before,
-#board .slot:after {
-  content: "";
+.lineBoard .dropTarget {
   position: absolute;
-  top: 50%;
-  width: 41%;
-  border-top: 2px dashed;
-  opacity: 0.4;
-}
-#board .slot:before {
-  left: 0;
-}
-#board .slot:after {
+  left: 34px;
   right: 0;
+  border: 3px dashed var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 16px;
+  pointer-events: none;
 }
-#board .slot:is(:hover, :focus-visible) {
-  background: #ffffff55;
+.lineBoard .tag.drag {
+  outline: none;
 }
-#board:has(.slot) {
-  gap: 4px;
+.lineBoard .tag.drag::before {
+  display: none;
+}
+.lineBoard:has(.mine) .tag:not(.mine) {
+  cursor: pointer;
+}
+header.compact:has([aria-expanded="false"]) :is(label, select) {
+  display: none;
+}
+header.compact h1 {
+  order: -1;
 }
 #board[data-density="medium"] .tag {
   height: 48px;
@@ -86,9 +77,15 @@ header.compact label {
   font-size: 16px;
   gap: 6px;
 }
+#board .tag .creature {
+  /* Keep the hat inside the row, including when the private number is covered. */
+  width: 34px;
+  height: 34px;
+  margin-top: 6px;
+}
 #board:not([data-density="large"]) .tag .creature {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 #board .tag b {
   max-width: 60%;
