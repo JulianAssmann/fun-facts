@@ -3,7 +3,7 @@
 
 import { MAX_BANNED, MAX_PLAYERS, MAX_ROUNDS, restOfLine, turnOf } from "./state";
 import type { Entry, Game, PlayerId, RoundResult } from "./state";
-import { inOrder } from "./scoring";
+import { chance, inOrder } from "./scoring";
 
 /** What a move changes, or null if it isn't allowed. */
 export type Change = Partial<Game> | null;
@@ -13,7 +13,15 @@ export type Participant = { id: PlayerId; name: string; look: number };
 /** The game after a move. */
 export const apply = (game: Game, change: Partial<Game>): Game => ({ ...game, ...change, version: game.version + 1 });
 
-const emptyRound = { question: "", order: [], turn: 0, line: [], entries: {} } satisfies Partial<Game>;
+const emptyRound = {
+  step: 0,
+  idea: null,
+  question: "",
+  order: [],
+  turn: 0,
+  line: [],
+  entries: {},
+} satisfies Partial<Game>;
 
 // ---------- lobby
 
@@ -85,7 +93,9 @@ export function startLineUp(game: Game, participants: Participant[], rounds: num
 
 function reveal(game: Game, line: PlayerId[], entries: Entries): Partial<Game> {
   const result: RoundResult = line.length > 1 ? [inOrder(line, entries).size, line.length] : [0, 0];
-  return { phase: "reveal", line, entries, turn: 0, history: [...game.history, result] };
+  const expected = chance(line.map((id) => entries[id]!.answer!));
+  if (expected !== undefined) result.push(expected);
+  return { phase: "reveal", step: 0, line, entries, turn: 0, history: [...game.history, result] };
 }
 
 /** After the last player, the first one gets a final move. */
@@ -128,6 +138,7 @@ export function ban(game: Game, id: PlayerId, nextAsker: PlayerId): Change {
 
 /** Takes someone out of a line-up that is still going on. */
 function withoutPlayer(game: Game, id: PlayerId): Partial<Game> {
+  if (game.mode === "parallel" && game.phase === "place") return finishEstimates(game, game.entries, [id]) ?? {};
   const position = game.order.indexOf(id);
   if ((game.phase !== "place" && game.phase !== "adjust") || position < 0) return {};
   const order = game.order.filter((other) => other !== id);
@@ -144,4 +155,19 @@ export function afterReveal(game: Game, nextAsker: PlayerId): Change {
   if (game.phase !== "reveal") return null;
   if (game.history.length >= game.rounds) return { phase: "over" };
   return { ...emptyRound, phase: "ask", asker: nextAsker, questionNo: game.questionNo + 1 };
+}
+
+export function estimate(game: Game, actor: string, value: number, answer: number): Change {
+  const entry = game.entries[actor];
+  if (game.mode !== "parallel" || game.phase !== "place" || !entry || entry.estimate !== undefined) return null;
+  return finishEstimates(game, { ...game.entries, [actor]: { ...entry, estimate: value, answer } }, []);
+}
+
+export function finishEstimates(game: Game, input: Entries, exclude: string[]): Change {
+  if (game.mode !== "parallel" || game.phase !== "place") return null;
+  const order = game.order.filter((id) => !exclude.includes(id));
+  const entries = Object.fromEntries(order.map((id) => [id, input[id]!]));
+  if (order.some((id) => entries[id]?.estimate === undefined)) return { order, entries };
+  const line = [...order].sort((a, b) => entries[b]!.estimate! - entries[a]!.estimate!);
+  return { ...reveal(game, line, entries), order };
 }

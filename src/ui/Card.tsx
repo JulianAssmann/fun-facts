@@ -1,3 +1,5 @@
+import { Options } from "./Play";
+import { localized } from "../game/packs";
 import { t } from "../i18n";
 import { AnswerForm } from "./AnswerForm";
 import { AskForm } from "./AskForm";
@@ -28,6 +30,7 @@ export function Card({ view }: { view: View }) {
       </p>
       {phase === "ask" && view.iAsk && <AskForm key={game.questionNo} session={session} />}
       {canSetRounds && <RoundPicker view={view} />}
+      {session.isAdmin && phase === "lobby" && session.players.length > 1 && <Options view={view} />}
       {session.canAnswer && <AnswerForm key={game.questionNo} session={session} />}
     </section>
   );
@@ -55,7 +58,7 @@ function title(view: View) {
     case "ask":
       return view.iAsk ? t("askTitle") : t("askOther", { name: view.askerName });
     default:
-      return view.game.question;
+      return localized(view.game.idea, view.game.question);
   }
 }
 

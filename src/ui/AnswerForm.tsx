@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ideaFor, fits } from "../game/packs";
 import type { SyntheticEvent } from "react";
 import { parseAnswer } from "../game/answers";
 import { PrivateNumber } from "./PrivateNumber";
@@ -36,6 +37,7 @@ interface FieldProps {
 function AnswerField({ session, editing, onDone }: FieldProps) {
   const [text, setText] = useState(session.drafts.answer);
   const [invalid, setInvalid] = useState(false);
+  const idea = ideaFor(session.game.idea);
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,16 +57,32 @@ function AnswerField({ session, editing, onDone }: FieldProps) {
       field.current?.focus();
       return;
     }
+    if (!fits(session.game.idea, value)) {
+      setInvalid(true);
+      field.current?.focus();
+      return;
+    }
     session.giveAnswer(value);
     onDone();
   };
 
   return (
     <form id="form" onSubmit={submit}>
+      {idea && <span className="unit">{idea.unit ? t(idea.unit) : t(idea.type)}</span>}
+      {idea?.type === "scale" && (
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Number(text) || 0}
+          aria-label={t("scale")}
+          onChange={(e) => write(e.target.value)}
+        />
+      )}
       <input
         id="num"
         ref={field}
-        inputMode="decimal"
+        inputMode={idea && idea.type !== "decimal" ? "numeric" : "decimal"}
         autoComplete="off"
         maxLength={12}
         aria-label={t("answerLabel")}
@@ -91,7 +109,7 @@ function AnswerField({ session, editing, onDone }: FieldProps) {
       )}
       {invalid && (
         <p id="invalid" role="alert">
-          {t("answerInvalid")}
+          {t(idea && idea.unit !== "degrees" ? idea.type : "answerInvalid")}
         </p>
       )}
     </form>

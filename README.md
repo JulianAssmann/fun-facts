@@ -28,7 +28,25 @@ All texts are in `src/i18n/translations.json`. The first language in the file is
 - **Add a language:** copy the whole `en` block, give it a new language code such as `fr`, and translate the texts. `_name` is what the language menu shows. No code changes are needed, but the tests make sure that every language has all the texts.
 - **Singular and plural:** keys ending in `.one` and `.other` are picked by number.
 
-Your group writes its own questions, so those are not translated. The ready-made suggestions are in the `ideas` list of each language. Add, change or remove entries as you like. Every question must have a number as its answer.
+Your group writes its own questions, so those are not translated. The ready-made suggestions are in the `ideas` list of each language. Append new questions in the same order in every language and register their zero-based IDs in `src/game/packs.ts`. Every question must have a number as its answer.
+
+## Playing a round
+
+The admin picks a theme and mode in the lobby. Mix starts easy and adds more personal prompts over time. You can always write your own question. Unedited suggestions use each player's language.
+
+- **Classic** keeps the original turn order and final adjustment.
+- **Simultaneous** lets everyone estimate their relative position from 0 to 100. Higher estimates come first, with ties broken in turn order.
+- **Predictions** lets you guess a friend's correct position among the answers already placed. Any position within a tie counts. Guesses contribute to highlights only.
+
+Enable step-by-step reveals to let the asker or admin show each number and then the points. Compare the team's line with the sorted answers after scoring. For ties, the rating uses the expected score of a random permutation of these answers, sampled deterministically for groups larger than seven.
+
+The recap uses rounds revealed in this tab, so late arrivals may see fewer highlights. Downloading the scorecard saves only points. A rematch rotates the asker, keeps the settings and starts a fresh recap.
+
+## Shared display and feedback
+
+Open **TV view** in the web lobby and put the new tab on a shared screen. Or open the room URL with `?screen=1` before the hash. Scan the lobby QR code with a phone to take a seat. The screen uses its own tab identity, never plays, and waits for a player to administer the game. Like every connected tab it receives the room state, so use trusted devices.
+
+In **Effects**, turn on short card sounds and vibration on supported devices, or turn off reactions. During the reveal you can react to the latest number. Reactions expire after a couple of seconds. The game follows your system's reduced motion preference.
 
 ## Lobby and admin
 

@@ -1,3 +1,5 @@
+import { modes, packs, ideaFor } from "./packs";
+import type { Mode, Pack } from "./packs";
 // The shared game state: one plain object that every player's page holds a copy of.
 // Pages adopt the copy with the highest version, so no server or host is needed.
 
@@ -28,12 +30,20 @@ export interface Entry {
   name: string;
   look: number;
   answer?: number;
+  estimate?: number;
 }
 
 /** Points scored, and how many names were in the line. */
-export type RoundResult = [scored: number, size: number];
+export type RoundResult = [scored: number, size: number, expected?: number];
 
 export interface Game {
+  mode: Mode;
+  pack: Pack;
+  moderated: boolean;
+  step: number;
+  idea: number | null;
+  used: number[];
+
   version: number;
   /** Tells apart games that began separately. */
   seed: number;
@@ -64,6 +74,12 @@ export interface Game {
 }
 
 export const newGame = (): Game => ({
+  mode: "classic",
+  pack: "mix",
+  moderated: false,
+  step: 0,
+  idea: null,
+  used: [],
   version: 0,
   seed: 1 + Math.floor(Math.random() * 1e9),
   phase: "lobby",
@@ -103,6 +119,9 @@ export function sanitize(raw: unknown): Game | null {
   if (!isRecord(raw)) return null;
   const { version, seed, phase, questionNo, chosenRounds, rounds, turn } = raw;
   const { admin, asker, players, banned, order, line, history } = raw;
+  const mode = modes.find((m) => m === raw.mode) ?? "classic";
+  const pack = packs.find((p) => p === raw.pack) ?? "mix";
+  const used = Array.isArray(raw.used) ? raw.used.filter((v): v is number => !!ideaFor(v)).slice(-100) : [];
   if (!isPhase(phase)) return null;
   if (!isInt(version, 1e7) || !isInt(seed, 2e9) || !isInt(questionNo, 1e6)) return null;
   if (!isInt(chosenRounds, MAX_ROUNDS) || !isInt(rounds, MAX_ROUNDS) || !isInt(turn, MAX_PLAYERS)) return null;
@@ -128,6 +147,7 @@ export function sanitize(raw: unknown): Game | null {
     if (!isRecord(entry)) return null;
     const { name, look, answer } = entry;
     entries[id] = { name: cleanText(name, MAX_NAME), look: cleanLook(look) };
+    if (isInt(entry.estimate, 100)) entries[id].estimate = entry.estimate;
     if (typeof answer === "number" && Number.isFinite(answer)) entries[id].answer = answer;
   }
   if (!line.every((id) => entries[id]?.answer !== undefined)) return null;
@@ -136,6 +156,12 @@ export function sanitize(raw: unknown): Game | null {
   if (phase === "answer" && !question) return null;
 
   return {
+    mode,
+    pack,
+    moderated: raw.moderated === true,
+    step: isInt(raw.step, MAX_PLAYERS + 1) ? raw.step : 0,
+    idea: ideaFor(raw.idea)?.id ?? null,
+    used,
     version,
     seed,
     phase,
@@ -146,7 +172,9 @@ export function sanitize(raw: unknown): Game | null {
     asker: isId(asker) ? asker : "",
     question,
     questionNo,
-    history: history.map(([scored, size]): RoundResult => [scored, size]),
+    history: history.map(([scored, size, expected]): RoundResult =>
+      typeof expected === "number" && expected >= 0 && expected <= size ? [scored, size, expected] : [scored, size],
+    ),
     chosenRounds,
     rounds,
     order: [...order],
@@ -169,7 +197,9 @@ export const questionKey = (game: Game) => `${game.seed}.${game.questionNo}`;
 
 /** The id of the player who may move a name right now, or null. */
 export const turnOf = (game: Game): PlayerId | null =>
-  game.phase === "place" || game.phase === "adjust" ? (game.order[game.turn] ?? null) : null;
+  game.mode !== "parallel" && (game.phase === "place" || game.phase === "adjust")
+    ? (game.order[game.turn] ?? null)
+    : null;
 
 /** The line without the player who is moving. */
 export const restOfLine = (game: Game) => game.line.filter((id) => id !== turnOf(game));

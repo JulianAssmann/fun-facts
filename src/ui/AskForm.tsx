@@ -1,12 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, SyntheticEvent } from "react";
 import { MAX_QUESTION } from "../game/state";
-import { questionIdeas, t } from "../i18n";
+import { catalog, suggestions, localized } from "../game/packs";
+import { t } from "../i18n";
 import type { Session } from "../session";
 
 export function AskForm({ session }: { session: Session }) {
   const [text, setText] = useState(session.drafts.question);
-  const [suggested, setSuggested] = useState(false);
+  const [offset, setOffset] = useState(() => Math.floor(Math.random() * catalog.length));
+  const { game } = session;
+  const choices = suggestions(game.pack, game.history.length, game.used, offset);
   const field = useRef<HTMLTextAreaElement>(null);
 
   const write = (value: string) => {
@@ -26,15 +29,9 @@ export function AskForm({ session }: { session: Session }) {
     return () => removeEventListener("resize", fit);
   }, [text]);
 
-  const suggest = () => {
-    const idea = pickIdea(session.seenQuestions);
-    if (!idea) return;
-    write(idea);
-    setSuggested(true);
-  };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    if (text.trim()) session.askQuestion(text);
+    if (text.trim()) session.askQuestion(text, catalog.find((q) => localized(q.id, "") === text)?.id ?? null);
     else field.current?.focus();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -57,19 +54,25 @@ export function AskForm({ session }: { session: Session }) {
       <button id="suggest" className="big">
         {t("ask")}
       </button>
-      <button id="inspire" className="link" type="button" onClick={suggest}>
-        {t(suggested ? "inspireMore" : "inspire")}
-      </button>
+      <div className="deck">
+        <strong>{t("choices")}</strong>
+        {choices.map((q) => (
+          <button
+            type="button"
+            aria-pressed={text === localized(q.id, "")}
+            key={q.id}
+            onClick={() => {
+              write(localized(q.id, ""));
+              field.current?.scrollIntoView({ block: "center" });
+            }}
+          >
+            {localized(q.id, "")}
+          </button>
+        ))}
+        <button id="inspire" className="link" type="button" onClick={() => setOffset(offset + 3)}>
+          {t("shuffle")}
+        </button>
+      </div>
     </form>
   );
-}
-
-/** A random ready-made question. None comes twice until all have been seen. */
-function pickIdea(seen: Set<string>): string | undefined {
-  const ideas = questionIdeas();
-  if (ideas.every((idea) => seen.has(idea))) seen.clear();
-  const unseen = ideas.filter((idea) => !seen.has(idea));
-  const idea = unseen[Math.floor(Math.random() * unseen.length)];
-  if (idea) seen.add(idea);
-  return idea;
 }

@@ -21,7 +21,13 @@ export function Crew({ view, onEdit }: { view: View; onEdit: () => void }) {
             <button
               key={id}
               type="button"
-              className={[isMe && "me", away && "away", ready && "ready", phase === "over" && "cheer"]
+              className={[
+                isMe && "me",
+                away && "away",
+                ready && "ready",
+                phase === "answer" && !ready && !person.passed && !away && "ponder",
+                phase === "over" && "cheer",
+              ]
                 .filter(Boolean)
                 .join(" ")}
               title={isMe ? t("lookHint") : undefined}

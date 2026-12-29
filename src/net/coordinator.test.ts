@@ -85,3 +85,28 @@ test("a relay serializes concurrent moves, rejects stale commands and ignores ol
   deliver({ type: "recover", game: ask }, a);
   expect(client.game).toEqual(advanced);
 });
+test("an empty display can relay the game but hands control to the first real player", () => {
+  vi.useFakeTimers();
+  const room = { isHub: true, onPacket: vi.fn(), sendPacket: vi.fn() };
+  const client = {
+    game: newGame(),
+    me: c,
+    people: people.slice(0, 0),
+    gone: missing,
+    accept(game: Game) {
+      this.game = game;
+    },
+    status: vi.fn(),
+  };
+  const hub = new Coordinator(room, client);
+  hub.connection(true);
+  vi.advanceTimersByTime(2500);
+  expect(client.game.admin).toBe("");
+  client.people.push(people[1]!);
+  hub.seatHost();
+  expect(client.game).toMatchObject({ admin: b, asker: b, version: 1 });
+  client.people.unshift(people[0]!);
+  hub.seatHost();
+  expect(client.game.admin).toBe(b);
+  expect(room.sendPacket).toHaveBeenCalledTimes(2);
+});

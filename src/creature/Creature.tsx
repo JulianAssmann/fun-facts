@@ -30,7 +30,13 @@ export function Creature({ look, asleep = false, outlined = false, ready = false
             </g>
           </>
         )}
-        {asleep ? <ClosedEyes /> : EYES[eyes]?.(colour)}
+        {asleep ? (
+          <ClosedEyes />
+        ) : (
+          <g className="blink" style={{ animationDelay: -(look % 50) / 10 + "s" }}>
+            {EYES[eyes]?.(colour)}
+          </g>
+        )}
         {asleep ? <SmallMouth /> : MOUTHS[mouth]?.()}
         {EXTRAS[extra]?.()}
         {ready && (

@@ -5,7 +5,7 @@ import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
 import { Welcome, Rules } from "./Welcome";
 import { Actions, Latecomers } from "./Actions";
-import { Board } from "./Board";
+import { PlayBoard, Recap } from "./Play";
 import { Card } from "./Card";
 import { Confetti } from "./Confetti";
 import { Crew } from "./Crew";
@@ -16,6 +16,8 @@ import { ManageDialog } from "./ManageDialog";
 import { Removed } from "./Removed";
 import { PasswordDialog } from "./PasswordDialog";
 import { t } from "../i18n";
+import { Screen } from "./Screen";
+import { Feedback, ReactBar, useFeedback } from "./Feedback";
 import { Readiness } from "./Readiness";
 import { hint } from "./hint";
 import { describe } from "./view";
@@ -38,6 +40,8 @@ export function App({ session, access, connect }: Props) {
     document.documentElement.lang = language;
   }, [language]);
 
+  if (session.spectator && access && !locked && !session.isBanned)
+    return <Screen access={access} view={describe(session)} />;
   const enter = async (password: string) => {
     await access?.enterPassword(password);
     setLocked(false);
@@ -72,6 +76,7 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
   const [dialog, setDialog] = useState<DialogName | null>(access?.justProtected ? "invite" : null);
   const close = () => setDialog(null);
   const view = describe(session);
+  const feedback = useFeedback(view);
   const celebrating = isPerfectRound(view) || (view.phase === "over" && isGreat(view));
   const liningUp = view.phase === "place" || view.phase === "adjust" || view.phase === "reveal";
 
@@ -101,8 +106,11 @@ function Room({ session, access }: { session: Session; access: RoomAccess | unde
         </p>
         {session.rejected && <div role="alert">{t("rejected")}</div>}
         {view.phase === "answer" && <Readiness key={session.game.questionNo} view={view} />}
+        {view.phase === "lobby" && <Feedback access={access} feedback={feedback} />}
         <Latecomers view={view} />
-        {liningUp && <Board view={view} />}
+        {liningUp && <PlayBoard key={session.game.questionNo} view={view} />}
+        {view.phase === "reveal" && feedback.emojis && <ReactBar view={view} />}
+        {view.phase === "over" && <Recap view={view} />}
         <Actions view={view} />
       </main>
       {celebrating && <Confetti />}

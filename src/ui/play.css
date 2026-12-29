@@ -1,0 +1,130 @@
+.gameOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin-top: 12px;
+}
+.gameOptions label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.gameOptions select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 4px;
+  min-height: 44px;
+  background: white;
+  color: var(--cink);
+  border: 2px solid;
+  border-radius: 12px;
+  font: inherit;
+}
+.gameOptions small,
+.gameOptions .check {
+  grid-column: 1/-1;
+}
+.gameOptions .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gameOptions input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--good);
+}
+.deck {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 8px;
+}
+.deck button:not(.link) {
+  background: #ffeac4;
+  color: var(--cink);
+  font-weight: 500;
+  min-height: 48px;
+  text-align: left;
+  border-radius: 14px;
+  padding: 10px 14px;
+  line-height: 1.25;
+}
+.deck button[aria-pressed="true"]:not(.link),
+.picks button[aria-pressed="true"] {
+  background: var(--good);
+  color: white;
+}
+.challenge,
+.picks,
+.summary {
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--cink);
+  text-align: center;
+}
+.challenge strong {
+  display: block;
+  font: 44px "Lilita One";
+  color: var(--good);
+}
+.challenge input,
+#form input[type="range"] {
+  width: 100%;
+  accent-color: var(--good);
+  height: 44px;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.commit.big {
+  background: var(--good);
+  color: white;
+  border-radius: 14px;
+  width: 100%;
+  min-height: 54px;
+  font-size: 22px;
+  padding: 8px;
+  margin-top: 16px;
+}
+.picks div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 10px;
+}
+.picks button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffeac4;
+  font-weight: 700;
+}
+.summary {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.summary strong {
+  display: block;
+}
+.summary details {
+  border-top: 1px solid #23150d44;
+}
+.summary summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 500;
+}
+.compareOrder.link {
+  text-align: center;
+}
+#form .unit {
+  flex-basis: 100%;
+  font-weight: 500;
+}
+#form input[type="range"] {
+  flex: 1 0 100%;
+}
