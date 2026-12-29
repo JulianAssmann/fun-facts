@@ -75,15 +75,16 @@ for (const n of [2, 4, 8, 12])
     const a = await add(0);
     await a.waitForSelector("#many");
     await Promise.all(Array.from({ length: n - 1 }, (_, i) => add(i + 1)));
-    await a.waitForFunction((n) => document.querySelectorAll("#crew button").length === n, n);
     const display = n === 2 ? await add(n) : null;
     if (display) {
       await display.waitForSelector(".tvInvite");
-      await display.locator(".tvAdmin").filter({ hasText: "Guest 1" }).waitFor();
+      await display.locator(".tvCrew > div").filter({ hasText: "Guest 1" }).locator(".tvAdmin").waitFor();
+      assert.equal(await display.locator(".tvBar .tvAdmin").count(), 0);
       await display.waitForFunction(() => document.querySelectorAll(".tvCrew strong").length === 2);
       assert.equal(await a.locator("#crew button").count(), n);
       await a.click(".gameOptions input");
     }
+    await a.waitForFunction((n) => document.querySelectorAll("#crew button").length === n, n);
     await a.click("#go");
     await a.fill("#idea", "How many countries?");
     await a.click("#suggest");
