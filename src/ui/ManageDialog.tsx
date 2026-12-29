@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Creature } from "../creature/Creature";
 import type { PlayerId } from "../game/state";
 import { t } from "../i18n";
@@ -11,38 +11,66 @@ interface Props {
   onClose: () => void;
 }
 
-/** For the admin: put someone else in charge, or remove a player after confirming it. */
+type Pending = { id: PlayerId; kind: "remove" | "promote" };
+
+/** Confirm either sensitive action before changing the room. */
 export function ManageDialog({ session, open, onClose }: Props) {
-  const [removing, setRemoving] = useState<PlayerId | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   const others = session.people.filter((person) => !person.isMe);
-  const target = others.find(({ id }) => id === removing);
+  const target = others.find(({ id }) => id === pending?.id);
+  const promoting = pending?.kind === "promote";
+  const canPromote = !!target && session.players.some((player) => player.id === target.id);
 
   useEffect(() => {
-    if (!open) setRemoving(null);
-  }, [open]);
+    if (!open || !target || (promoting && !canPromote)) setPending(null);
+  }, [open, target, promoting, canPromote]);
 
-  // So that Enter doesn't remove anyone by accident.
+  // So that Enter doesn't transfer control or remove anyone by accident.
   const spare = useRef<HTMLButtonElement>(null);
-  useEffect(() => spare.current?.focus(), [target?.id]);
+  const lastAction = useRef<Pending | null>(null);
+  useLayoutEffect(() => {
+    if (!open) {
+      lastAction.current = null;
+    } else if (pending && target) {
+      lastAction.current = pending;
+      spare.current?.focus();
+    } else if (lastAction.current) {
+      const { id, kind } = lastAction.current;
+      document.getElementById(`manage-${kind}-${id}`)?.focus();
+      lastAction.current = null;
+    }
+  }, [open, target?.id, pending]);
 
-  if (target) {
+  if (target && pending) {
     const name = target.name || t("guest");
-    const remove = () => {
-      session.ban(target.id);
+    const confirmAction = () => {
+      if (!session.isAdmin) return;
+      if (promoting) {
+        if (!session.players.some((player) => player.id === target.id)) return;
+        session.makeAdmin(target.id);
+      } else {
+        session.ban(target.id);
+      }
       onClose();
     };
     return (
-      <Dialog id="manager" open={open} onClose={onClose}>
+      <Dialog id="manager" open={open} onClose={onClose} descriptionId="manager-description">
         <h2 id="manager-title" className="big">
-          {t("removeTitle", { name })}
+          {t(promoting ? "promoteTitle" : "removeTitle", { name })}
         </h2>
-        <p>{t("removeText", { name })}</p>
+        <p id="manager-description">{t(promoting ? "promoteText" : "removeText", { name })}</p>
         <div className="buttons end">
-          <button id="spare" ref={spare} className="outline" type="button" onClick={() => setRemoving(null)}>
+          <button id="spare" ref={spare} className="outline" type="button" onClick={() => setPending(null)}>
             {t("cancel")}
           </button>
-          <button id="remove" className="big primary danger" type="button" onClick={remove}>
-            {t("remove")}
+          <button
+            id={promoting ? "promote" : "remove"}
+            className={promoting ? "big primary" : "big primary danger"}
+            type="button"
+            disabled={promoting && !canPromote}
+            onClick={confirmAction}
+          >
+            {t(promoting ? "confirmPromote" : "remove")}
           </button>
         </div>
       </Dialog>
@@ -64,17 +92,16 @@ export function ManageDialog({ session, open, onClose }: Props) {
             </strong>
             <div>
               {session.players.some((player) => player.id === id) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    session.makeAdmin(id);
-                    onClose();
-                  }}
-                >
+                <button id={`manage-promote-${id}`} type="button" onClick={() => setPending({ id, kind: "promote" })}>
                   {t("makeAdmin")}
                 </button>
               )}
-              <button type="button" className="danger" onClick={() => setRemoving(id)}>
+              <button
+                id={`manage-remove-${id}`}
+                type="button"
+                className="danger"
+                onClick={() => setPending({ id, kind: "remove" })}
+              >
                 {t("remove")}
               </button>
             </div>
