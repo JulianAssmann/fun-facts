@@ -29,6 +29,7 @@ export const backToLobby = (game: Game, nextAsker: PlayerId, admin = game.admin)
   phase: "lobby",
   admin,
   players: [],
+  seats: {},
   asker: nextAsker,
   questionNo: game.questionNo + 1,
   history: [],
@@ -102,18 +103,6 @@ export function placeName(game: Game, id: PlayerId, index: number, answer: numbe
   return afterLastTurn(game, game.order, line, entries);
 }
 
-/** The game with the latest answers of players who changed theirs after placing their name. */
-export function withAnswers(game: Game, answers: Map<PlayerId, number>): Game {
-  const entries = Object.fromEntries(
-    Object.entries(game.entries).map(([id, entry]) => {
-      const answer = answers.get(id);
-      const isPlaced = entry.answer !== undefined;
-      return [id, isPlaced && answer !== undefined ? { ...entry, answer } : entry];
-    }),
-  );
-  return { ...game, entries };
-}
-
 /** The player whose turn it is has gone. */
 export function skipTurn(game: Game): Change {
   const id = turnOf(game);
@@ -130,6 +119,7 @@ export function ban(game: Game, id: PlayerId, nextAsker: PlayerId): Change {
   if (id === game.admin || game.banned.includes(id)) return null;
   const change: Partial<Game> = {
     players: game.players.filter((other) => other !== id),
+    seats: Object.fromEntries(Object.entries(game.seats).filter(([pid]) => pid !== id)),
     banned: [...game.banned, id].slice(-MAX_BANNED),
   };
   if (game.phase === "ask" && game.asker === id) change.asker = nextAsker;

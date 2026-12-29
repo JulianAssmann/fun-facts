@@ -47,7 +47,9 @@ export function hint(view: View): string {
 const MAX_NAMES = 3;
 
 function answerHint({ session, answeredCount, missing }: View) {
-  const all = session.players.length;
+  const all = session.game.players.length;
+  if (!missing.length && answeredCount < 2) return t("needTwo");
+  if (session.passed) return t("sitting");
   if (!session.hasAnswered) return t(answeredCount ? "hintAnswered" : "hintAnswer", { ready: answeredCount, all });
   if (all < 2) return t("lockedAlone");
   if (!missing.length) return t("allAnswered");

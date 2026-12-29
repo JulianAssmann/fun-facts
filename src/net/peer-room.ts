@@ -12,7 +12,7 @@ import { Peer } from "peerjs";
 import type { DataConnection } from "peerjs";
 import { signalling } from "../config";
 import { isRecord } from "../game/state";
-import type { Peer as RoomPeer, Presence, Room } from "./room";
+import type { Packet, Peer as RoomPeer, Presence, Room } from "./room";
 
 const PING_MS = 3000;
 const SILENCE_MS = 14000;
@@ -26,10 +26,39 @@ const soon = (ms: number) => Math.random() * ms; // spreads out simultaneous att
 export const canConnect = () => "RTCPeerConnection" in globalThis;
 
 type Person = Pick<RoomPeer, "presence" | "updatedAt">;
-type Message = { id: string; presence: Record<string, unknown> } | { id: string; gone: 1 } | { ping: 1 } | { bye: 1 };
+type Message =
+  | { packet: Packet; source?: string }
+  | { id: string; presence: Record<string, unknown> }
+  | { id: string; gone: 1 }
+  | { ping: 1 }
+  | { bye: 1 };
 
 export class PeerRoom implements Room {
   #hubId: string;
+  readonly channel = this;
+  #receive?: (packet: Record<string, unknown>, sender: string | null) => void;
+  get isHub() {
+    return this.#isHub;
+  }
+  onPacket(handler: (packet: Record<string, unknown>, sender: string | null) => void) {
+    this.#receive = handler;
+  }
+  #snapshot: Packet | null = null;
+  sendPacket(packet: Packet) {
+    if (packet.type === "cursor") this.#presence.preview = packet.preview;
+    if (!this.#isHub) {
+      send(this.#hub, { packet });
+      return;
+    }
+    if (packet.type === "snapshot") this.#snapshot = packet;
+    this.#relay({ packet, source: this.#self });
+  }
+  #cursor(source: string, packet: Record<string, unknown>) {
+    const who = this.#people.get(source);
+    if (!who || source === this.#self) return;
+    who.presence.preview = packet.preview;
+    this.#notifyPeers();
+  }
   #self = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
   #people = new Map<string, Person>();
   #presence: Record<string, unknown> = {};
@@ -141,6 +170,7 @@ export class PeerRoom implements Room {
     const old = this.#peer;
     this.#peer = this.#hub = null;
     this.#isHub = false;
+    this.#snapshot = null;
     this.#links.clear();
     for (const id of [...this.#people.keys()]) if (id !== this.#self) this.#people.delete(id);
     this.#setOnline(false);
@@ -167,6 +197,7 @@ export class PeerRoom implements Room {
         if (!current()) return;
         this.#links.set(link, { id: null, heardAt: Date.now() });
         for (const [id, { presence }] of this.#people) send(link, { id, presence });
+        if (this.#snapshot) send(link, { packet: this.#snapshot });
       });
       link.on("data", (message) => current() && this.#heardFromPlayer(link, message));
       link.on("close", () => current() && this.#dropLink(link));
@@ -238,7 +269,25 @@ export class PeerRoom implements Room {
     info.heardAt = Date.now();
     if (!isRecord(message)) return;
     if (message.bye) return this.#dropLink(link);
+    if (isRecord(message.packet) && info.id) {
+      const sender = this.#people.get(info.id)?.presence.id;
+      if (typeof sender !== "string") return;
+      if (message.packet.type === "cursor") {
+        if (JSON.stringify(message.packet).length > 160) return;
+        this.#cursor(info.id, message.packet);
+        this.#relay({ packet: message.packet as Packet, source: info.id }, link);
+      } else if (message.packet.type === "command" || message.packet.type === "recover")
+        this.#receive?.(message.packet, sender);
+      return;
+    }
     if (!isPresence(message) || message.id === this.#self) return;
+    if (!info.id && [...this.#links.values()].some((other) => other.id === message.id)) return;
+    if (info.id && this.#people.get(info.id)?.presence.id !== message.presence.id) return;
+    if ([...this.#people].some(([key, p]) => key !== message.id && p.presence.id === message.presence.id)) {
+      // A previous connection may briefly outlive a page reload. Retry after it closes.
+      this.#dropLink(link);
+      return;
+    }
     if (info.id && info.id !== message.id) return; // speaks only for themselves
     info.id = message.id;
     this.#learn(message.id, message.presence);
@@ -248,9 +297,13 @@ export class PeerRoom implements Room {
   #heardFromHub(message: unknown) {
     this.#hubHeardAt = Date.now();
     if (!isRecord(message)) return;
-    if (message.bye) this.#restart(soon(500));
+    if (message.bye) this.#restart(180 + soon(500));
     else if (message.gone) this.#forget(String(message.id));
-    else if (isPresence(message)) this.#learn(message.id, message.presence);
+    else if (isRecord(message.packet)) {
+      if (message.packet.type === "cursor" && typeof message.source === "string")
+        this.#cursor(message.source, message.packet);
+      else this.#receive?.(message.packet, null);
+    } else if (isPresence(message)) this.#learn(message.id, message.presence);
   }
 
   #dropLink(link: DataConnection) {

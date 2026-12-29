@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { MAX_PLAYERS, restOfLine } from "../game/state";
-import { t } from "../i18n";
+import { formatList, t } from "../i18n";
 import { movePreviewBy } from "./Board";
 import type { View } from "./view";
 
@@ -68,7 +68,12 @@ export function Actions({ view }: { view: View }) {
         </Action>
       )}
       {running && phase !== "over" && view.activeCount < 2 && (
-        <Action id="leave" onClick={() => session.backToLobby()}>
+        <Action
+          id="leave"
+          onClick={() => {
+            if (confirm(t("confirmLobby"))) session.backToLobby();
+          }}
+        >
           {t("toLobby")}
         </Action>
       )}
@@ -92,17 +97,20 @@ function mainAction(view: View): MainAction | null {
   const { session, phase, game } = view;
   switch (phase) {
     case "waiting":
-      return session.players.length ? null : { label: t("openLobby"), run: () => session.reopenLobby() };
+      return view.activeCount ? null : { label: t("openLobby"), run: () => session.reopenLobby() };
     case "lobby":
       if (!session.isAdmin || session.people.length < 2) return null;
       return { label: t("startGame"), run: () => session.startGame() };
     case "ask":
       return null;
     case "answer":
-      if (!session.hasAnswered || view.answeredCount < 2) return null;
+      if (view.answeredCount < 2 || (!view.iAsk && !session.isAdmin)) return null;
       return {
         label: t(view.missing.length ? "startWithout" : "start"),
-        run: () => session.startLineUp(),
+        run: () => {
+          if (!view.missing.length || confirm(t("confirmExclude", { names: formatList(view.missing) })))
+            session.startLineUp(view.missingIds);
+        },
       };
     case "place":
     case "adjust": {
@@ -129,15 +137,35 @@ function mainAction(view: View): MainAction | null {
 /** For the admin: people who arrived after the start. */
 export function Latecomers({ view: { session, phase, game } }: { view: View }) {
   const calmMoment = phase === "ask" || phase === "answer" || phase === "reveal" || phase === "over";
-  if (!session.isAdmin || !calmMoment || game.players.length >= MAX_PLAYERS) return null;
+  if (!session.isAdmin || !calmMoment) return null;
+  const empty = game.players.filter((id) => session.gone(id) && !session.people.some((p) => p.id === id));
   const waiting = session.people.filter(({ id }) => !game.players.includes(id));
   if (!waiting.length) return null;
   return (
     <div id="late">
       {waiting.map(({ id, name }) => (
-        <button key={id} type="button" onClick={() => session.letIn(id)}>
-          {t("letIn", { name: name || t("guest") })}
-        </button>
+        <div key={id}>
+          {game.players.length < MAX_PLAYERS && (
+            <button type="button" onClick={() => session.letIn(id)}>
+              {t("letIn", { name: name || t("guest") })}
+            </button>
+          )}
+          {game.phase !== "over" &&
+            empty.map((old) => {
+              const label = t("replaceSeat", { name, old: game.seats[old] || t("guest") });
+              return (
+                <button
+                  type="button"
+                  key={old}
+                  onClick={() => {
+                    if (confirm(label + "?")) session.replace(id, old);
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+        </div>
       ))}
     </div>
   );

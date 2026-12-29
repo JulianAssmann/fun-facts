@@ -19,8 +19,15 @@ export function loadSettings(session: Session) {
   if (isLook(look)) session.look = look;
 }
 
-export const saveSettings = ({ name, look }: Session) =>
-  deviceStorage.set(SETTINGS_KEY, { name, look, language: currentLanguage() });
+let lastSettings = "";
+export function saveSettings({ name, look }: Session) {
+  const settings = { name, look, language: currentLanguage() };
+  const key = JSON.stringify(settings);
+  if (key !== lastSettings) {
+    lastSettings = key;
+    deviceStorage.set(SETTINGS_KEY, settings);
+  }
+}
 
 export function show(props: ComponentProps<typeof App>) {
   createRoot(document.getElementById("app")!).render(

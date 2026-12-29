@@ -3,12 +3,14 @@
 
 import { deviceStorage } from "./storage";
 import { randomLook } from "./creature/look";
+import { Coordinator } from "./net/coordinator";
+import { decide } from "./game/commands";
+import type { Command } from "./game/commands";
 import * as moves from "./game/moves";
 import { pauseAfter, revealAt } from "./game/reveal";
 import type { Reveal } from "./game/reveal";
 import {
   MAX_NAME,
-  MAX_QUESTION,
   cleanLook,
   cleanText,
   compare,
@@ -34,8 +36,7 @@ export interface Person {
   /** Their page is in the background. */
   away: boolean;
   answered: boolean;
-  /** Their current answer, once their name is in the line. */
-  placedAnswer: number | null;
+  passed: boolean;
   preview: Preview | null;
 }
 
@@ -82,6 +83,32 @@ export class Session {
   #room: Room | null = null;
   #peers: Peer[] = [];
   #synced = false;
+  #coordinator?: Coordinator;
+  #passed = "";
+  #absence = new Map<string, number>();
+  #cursorTimer?: ReturnType<typeof setTimeout>;
+  #lastPresence = "";
+  rejected = false;
+  get passed() {
+    return this.#passed === questionKey(this.game);
+  }
+  get status() {
+    if (this.connection.error) return "disconnected";
+    if (!this.connection.online) return this.game.admin ? "reconnecting" : "connecting";
+    return this.#synced ? "connected" : "synchronizing";
+  }
+  gone = (id: string) => this.status === "connected" && Date.now() - (this.#absence.get(id) ?? Infinity) >= 12000;
+  #trackAbsence() {
+    if (this.status !== "connected") return;
+    const here = new Set(this.people.filter((p) => !p.away).map((p) => p.id));
+    for (const id of [this.game.admin, ...this.game.players]) {
+      if (here.has(id)) this.#absence.delete(id);
+      else if (id && !this.#absence.has(id)) {
+        this.#absence.set(id, Date.now());
+        setTimeout(() => this.#notify(), 12010);
+      }
+    }
+  }
   #revealStep = 0;
   #revealTimer: ReturnType<typeof setTimeout> | undefined;
   #listeners = new Set<() => void>();
@@ -90,7 +117,10 @@ export class Session {
   /** `save` is called whenever something worth keeping has changed. */
   constructor(save: (session: Session) => void) {
     this.#save = save;
-    document.addEventListener("visibilitychange", () => this.#share());
+    document.addEventListener("visibilitychange", () => {
+      this.#trackAbsence();
+      this.#changed();
+    });
   }
 
   subscribe = (listener: () => void) => {
@@ -116,7 +146,7 @@ export class Session {
   get people(): Person[] {
     const others = new Map<PlayerId, Person & { updatedAt: number }>();
     for (const { isThisPage, presence, updatedAt } of this.#peers) {
-      const { id, name, look, away, answered, placedAnswer, preview } = presence;
+      const { id, name, look, away, answered, passed, preview } = presence;
       const hasAnswered = answered === questionKey(this.game);
       if (isThisPage || !isId(id) || id === this.me || this.game.banned.includes(id)) continue;
       const known = others.get(id); // a reloaded page can briefly show up twice
@@ -128,7 +158,7 @@ export class Session {
         look: cleanLook(look),
         away: Boolean(away),
         answered: this.game.phase === "answer" && hasAnswered,
-        placedAnswer: hasAnswered && Number.isFinite(placedAnswer) ? Number(placedAnswer) : null,
+        passed: passed === questionKey(this.game),
         preview: isRecord(preview) ? { version: Number(preview.version), index: Number(preview.index) } : null,
         updatedAt,
       });
@@ -138,9 +168,9 @@ export class Session {
       isMe: true,
       name: this.displayName,
       look: this.look,
-      away: false,
+      away: document.hidden,
       answered: this.hasAnswered,
-      placedAnswer: this.#placedAnswer,
+      passed: this.passed,
       preview: null,
     };
     return [self, ...[...others.values()].sort((a, b) => (a.id < b.id ? -1 : 1))];
@@ -208,121 +238,97 @@ export class Session {
 
   // ---------- moves
 
-  #play(change: moves.Change) {
-    if (!change || this.isBanned) return;
-    this.#adopt(moves.apply(this.game, change));
+  #play(command: Command) {
+    if (this.status !== "connected" || this.isBanned) return;
+    this.rejected = false;
+    if (this.#coordinator) {
+      this.#coordinator.submit(command);
+      return;
+    }
+    const change = decide(this.game, this.me, command, this.people, this.gone);
+    if (change) this.accept(moves.apply(this.game, change));
+  }
+  accept = (game: Game) => {
+    this.#adopt(game);
+    this.#trackAbsence();
     this.#changed();
-  }
-
+  };
   startGame() {
-    if (this.isAdmin)
-      this.#play(
-        moves.startGame(
-          this.game,
-          this.people.map((p) => p.id),
-        ),
-      );
+    this.#play({ kind: "start" });
   }
-
   setRounds(count: number) {
-    if (this.isAdmin) this.#play(moves.setRounds(this.game, count));
+    this.#play({ kind: "rounds", count });
   }
-
-  letIn(id: PlayerId) {
-    if (this.isAdmin) this.#play(moves.letIn(this.game, id));
+  letIn(target: string) {
+    this.#play({ kind: "admit", target });
   }
-
-  makeAdmin(id: PlayerId) {
-    const isPlayer = this.players.some((p) => p.id === id); // not someone waiting outside
-    if (this.isAdmin && isPlayer) this.#play(moves.makeAdmin(this.game, id));
+  replace(target: string, missing: string) {
+    this.#play({ kind: "replace", target, missing });
   }
-
-  ban(id: PlayerId) {
-    if (this.isAdmin) this.#play(moves.ban(this.#upToDateGame, id, this.playerAfter(id)));
+  makeAdmin(target: string) {
+    this.#play({ kind: "admin", target });
   }
-
+  ban(target: string) {
+    this.#play({ kind: "ban", target });
+  }
   takeOverAsAdmin() {
-    if (!this.people.some((p) => p.id === this.game.admin)) this.#play({ admin: this.me });
+    this.#play({ kind: "take" });
   }
-
   backToLobby() {
-    this.#play(moves.backToLobby(this.game, this.playerAfter(this.asker)));
+    this.#play({ kind: "lobby" });
   }
-
-  /** For someone waiting outside a game that everyone has left. */
   reopenLobby() {
-    if (!this.players.length) this.#play(moves.backToLobby(this.game, this.me, this.me));
+    this.#play({ kind: "reopen" });
   }
-
   askQuestion(text: string) {
-    if (this.asker !== this.me) return;
-    const change = moves.askQuestion(this.game, cleanText(text, MAX_QUESTION));
-    if (change) this.drafts.question = "";
-    this.#play(change);
+    this.#play({ kind: "ask", text });
   }
-
   passQuestionOn() {
-    this.#play(moves.passQuestionOn(this.game, this.playerAfter(this.asker)));
+    this.#play({ kind: "pass" });
   }
-
   withdrawQuestion() {
-    this.#play(moves.withdrawQuestion(this.game));
+    this.#play({ kind: "withdraw" });
   }
-
-  /** Answers can change until the reveal, but only those who answered in time take part in the line-up. */
   get canAnswer() {
-    const { phase, entries } = this.game;
-    return phase === "answer" || ((phase === "place" || phase === "adjust") && this.me in entries);
+    return this.isPlaying && this.game.phase === "answer" && !this.passed;
   }
-
-  get #placedAnswer(): number | null {
-    const isPlaced = this.game.entries[this.me]?.answer !== undefined;
-    return isPlaced && this.answer && this.hasAnswered ? this.answer.value : null;
-  }
-
-  /** Everyone's latest answers count, not those from when they placed their name. */
-  get #upToDateGame() {
-    const answers = this.people.flatMap((p) => (p.placedAnswer === null ? [] : [[p.id, p.placedAnswer] as const]));
-    return moves.withAnswers(this.game, new Map(answers));
-  }
-
   giveAnswer(value: number) {
-    if (!this.canAnswer) return;
+    if (!this.canAnswer || !Number.isFinite(value) || this.status !== "connected") return;
     this.answer = { key: questionKey(this.game), value };
     this.#changed();
   }
-
-  startLineUp() {
-    if (this.hasAnswered)
-      this.#play(
-        moves.startLineUp(
-          this.game,
-          this.players.filter((p) => p.answered),
-          this.rounds,
-        ),
-      );
-  }
-
-  /** Holds this player's name at a position, visible to everyone. */
-  movePreview(index: number) {
-    if (!this.isMyTurn || index === this.preview) return;
-    this.preview = Math.max(0, Math.min(restOfLine(this.game).length, index));
+  sitOut() {
+    if (!this.isPlaying || this.game.phase !== "answer" || this.status !== "connected") return;
+    this.#passed = this.passed ? "" : questionKey(this.game);
+    this.answer = null;
     this.#changed();
   }
-
+  startLineUp(exclude: string[] = []) {
+    this.#play({ kind: "line", exclude });
+  }
+  movePreview(index: number) {
+    if (!this.isMyTurn || index === this.preview || this.status !== "connected") return;
+    this.preview = Math.max(0, Math.min(restOfLine(this.game).length, index));
+    this.#notify();
+    if (this.#cursorTimer) return;
+    this.#cursorTimer = setTimeout(() => {
+      this.#cursorTimer = undefined;
+      if (!this.isMyTurn || this.preview === null) return;
+      if (this.#room?.channel)
+        this.#room.channel.sendPacket({ type: "cursor", preview: { version: this.game.version, index: this.preview } });
+      else this.#share();
+    }, 50);
+  }
   placeName() {
-    if (!this.isMyTurn || this.preview === null || !this.answer || !this.hasAnswered) return;
-    this.#play(moves.placeName(this.#upToDateGame, this.me, this.preview, this.answer.value));
+    if (this.isMyTurn && this.preview !== null && this.answer && this.hasAnswered)
+      this.#play({ kind: "place", index: this.preview, answer: this.answer.value });
   }
-
   skipTurn() {
-    if (!this.isMyTurn) this.#play(moves.skipTurn(this.#upToDateGame));
+    this.#play({ kind: "skip" });
   }
-
   nextRound() {
-    this.#play(moves.afterReveal(this.game, this.playerAfter(this.asker)));
+    this.#play({ kind: "next" });
   }
-
   setName(name: string) {
     if (!this.canSetName) return;
     this.name = name;
@@ -343,6 +349,11 @@ export class Session {
   #adopt(game: Game) {
     const before = this.game;
     this.game = game;
+    if (game.phase === "answer" && game.asker === this.me) this.drafts.question = "";
+    if (questionKey(before) !== questionKey(game)) {
+      this.answer = null;
+      this.#passed = "";
+    }
     if (this.isBanned) this.#leave();
     if (before.version !== game.version || before.seed !== game.seed) this.preview = this.#startingPosition();
     if (questionKey(before) !== questionKey(game)) this.drafts.answer = "";
@@ -382,21 +393,32 @@ export class Session {
   /** Tells the others about this player, and saves the session in this tab. */
   #share() {
     this.#save(this);
-    this.#room?.setPresence({
+    const presence = {
       id: this.isBanned ? "" : this.me, // without an id, nobody lists them
       name: this.displayName,
       look: this.look,
       answered: this.hasAnswered ? questionKey(this.game) : null,
-      placedAnswer: this.#placedAnswer,
-      away: document.hidden ? 1 : null,
+      passed: this.passed ? questionKey(this.game) : null,
+      away: document.hidden ? (1 as const) : null,
       preview: this.isMyTurn && this.preview !== null ? { version: this.game.version, index: this.preview } : null,
-      game: this.#synced && !this.isBanned ? this.game : null,
-    });
+      game: !this.#coordinator && this.#synced && !this.isBanned ? this.game : null,
+    };
+    const key = JSON.stringify(presence);
+    if (this.#room && key !== this.#lastPresence) {
+      this.#lastPresence = key;
+      this.#room.setPresence(presence);
+    }
   }
 
   #hear(peers: Peer[]) {
     if (this.#synced && this.isBanned) return;
+    if (this.#coordinator && !this.connection.online) return;
     this.#peers = peers;
+    this.#trackAbsence();
+    if (this.#coordinator) {
+      this.#notify();
+      return;
+    }
     let newest: Game | null = null;
     for (const { isThisPage, presence } of peers) {
       const game = isThisPage ? null : sanitize(presence.game);
@@ -415,13 +437,47 @@ export class Session {
 
   connect(room: Room) {
     this.#room = room;
+    if (room.channel) {
+      const session = this;
+      this.#coordinator = new Coordinator(room.channel, {
+        get game() {
+          return session.game;
+        },
+        get me() {
+          return session.me;
+        },
+        get people() {
+          return session.people;
+        },
+        gone: this.gone,
+        accept: this.accept,
+        status: (ready, rejected = false) => {
+          this.#synced = ready;
+          this.rejected = rejected;
+          this.#trackAbsence();
+          this.#notify();
+        },
+      });
+    }
     let settling = false;
     room.onTrouble?.((attempts) => this.#setConnection({ attempts }));
     room.onConnection((online) => {
+      if (this.#coordinator && online === this.connection.online) return;
+      if (!online) {
+        this.#synced = false;
+        this.#absence.clear();
+      }
       this.#setConnection(online ? { online, attempts: 0 } : { online });
+      if (this.#coordinator) {
+        this.#coordinator.connection(online);
+        return;
+      }
       if (!online || this.#synced || settling) return;
       settling = true;
-      setTimeout(() => this.#settle(), SETTLE_MS);
+      setTimeout(() => {
+        settling = false;
+        if (this.connection.online) this.#settle();
+      }, SETTLE_MS);
     });
     room.onPeers((peers) => this.#hear(peers));
     this.#share();
@@ -450,19 +506,20 @@ export class Session {
 
   toJSON() {
     const { game, me, answer, drafts } = this;
-    return { game, me, answer, drafts };
+    return { game, me, answer, drafts, passed: this.#passed };
   }
 
   /** Continues a game after a reload. */
   restore(saved: unknown) {
     if (!isRecord(saved)) return;
     if (isId(saved.me)) this.me = saved.me;
+    const game = sanitize(saved.game);
+    if (game) this.#adopt(game);
+    if (typeof saved.passed === "string") this.#passed = saved.passed;
     const { answer, drafts } = saved;
     if (isRecord(answer) && Number.isFinite(answer.value)) {
       this.answer = { key: String(answer.key), value: Number(answer.value) };
     }
-    const game = sanitize(saved.game);
-    if (game) this.#adopt(game);
     if (isRecord(drafts)) {
       this.drafts = { question: String(drafts.question ?? ""), answer: String(drafts.answer ?? "") };
     }

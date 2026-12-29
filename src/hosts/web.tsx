@@ -9,8 +9,14 @@ import { SESSION_KEY, loadSettings, saveSettings, show } from "./shared";
 
 const access = new RoomAccess();
 
+let lastSnapshot = "";
 const save = (session: Session) => {
-  tabStorage.set(SESSION_KEY, { ...session.toJSON(), room: access.code });
+  const data = { ...session.toJSON(), room: access.code };
+  const key = JSON.stringify(data);
+  if (key !== lastSnapshot) {
+    tabStorage.set(SESSION_KEY, data);
+    lastSnapshot = key;
+  }
   saveSettings(session);
 };
 const session = new Session(save);

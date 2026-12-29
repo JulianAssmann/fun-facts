@@ -46,7 +46,8 @@ export function Crew({ view, onEdit }: { view: View; onEdit: () => void }) {
   );
 }
 
-function status({ phase, game, askerId }: View, { id, away, answered }: Person): string {
+function status({ phase, game, askerId }: View, { id, away, answered, passed }: Person): string {
+  if (phase === "answer" && passed) return t("sitting");
   if (away) return t("away");
   if (phase === "waiting") return t(game.players.includes(id) ? "playing" : "waiting");
   if (phase === "ask") return id === askerId ? t("asking") : "";

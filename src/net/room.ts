@@ -13,11 +13,7 @@ export interface Presence {
   look: number;
   /** The key of the question they have answered, never the answer itself. */
   answered: string | null;
-  /**
-   * The answer of someone whose name is in the line. It can still change until the reveal. It isn't part of the
-   * game, because changing the game would interrupt whoever is moving a name.
-   */
-  placedAnswer: number | null;
+  passed: string | null;
   away: 1 | null;
   preview: Preview | null;
   game: Game | null;
@@ -32,6 +28,7 @@ export interface Peer {
 
 /** How a host connects the players. */
 export interface Room {
+  channel?: Channel;
   setPresence(presence: Presence): void;
   onPeers(handler: (peers: Peer[]) => void): void;
   onConnection(handler: (online: boolean) => void): void;
@@ -40,3 +37,16 @@ export interface Room {
   /** Disconnects for good. */
   leave?(): void;
 }
+
+/** The website has a single relay. Other hosts can supply only the presence API. */
+export interface Channel {
+  readonly isHub: boolean;
+  sendPacket(packet: Packet): void;
+  onPacket(handler: (packet: Record<string, unknown>, sender: string | null) => void): void;
+}
+export type Packet =
+  | { type: "recover"; game: Game }
+  | { type: "snapshot"; game: Game; epoch: string }
+  | { type: "command"; epoch: string; revision: number; id: string; command: unknown }
+  | { type: "ack"; id: string; accepted: boolean }
+  | { type: "cursor"; preview: Preview | null };
