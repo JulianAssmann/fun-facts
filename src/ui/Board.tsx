@@ -220,13 +220,7 @@ export function PlacementBoard({
             </span>
             {/* The key makes the number flip over when it is revealed. */}
             <b key={revealed ? "shown" : "secret"} className={revealed ? "flip" : ""}>
-              {answer === null ? (
-                "?"
-              ) : isMe && !revealed && !practice ? (
-                <PrivateNumber value={answer} />
-              ) : (
-                formatNumber(answer)
-              )}
+              {answer === null ? "?" : isMe && !revealed ? <PrivateNumber value={answer} /> : formatNumber(answer)}
             </b>
             {kind === "right" && (
               <em className="plus" aria-hidden="true">
