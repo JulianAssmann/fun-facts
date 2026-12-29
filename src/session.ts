@@ -324,8 +324,13 @@ export class Session {
   }
 
   setName(name: string) {
+    if (!this.canSetName) return;
     this.name = name;
     this.#changed();
+  }
+
+  get canSetName() {
+    return this.game.phase === "lobby";
   }
 
   setLook(look: number) {

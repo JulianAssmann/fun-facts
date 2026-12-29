@@ -1,26 +1,27 @@
-import { useEffect, useState } from "react";
 import { MAX_NAME } from "../game/state";
 import { currentLanguage, languages, setLanguage, t } from "../i18n";
 import { ResponsiveHeader } from "./ResponsiveHeader";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
-import { InviteIcon, PeopleIcon, PencilIcon } from "./icons";
+import { InviteIcon, CrownIcon, PencilIcon } from "./icons";
 
 export const Header = ({ session }: { session: Session }) => (
   <ResponsiveHeader compact={["place", "adjust", "reveal"].includes(session.game.phase)}>
     <h1>Fun Facts</h1>
-    <label htmlFor="nick">
-      <span>{t("yourName")}</span>
-      <input
-        id="nick"
-        maxLength={MAX_NAME}
-        autoComplete="off"
-        placeholder={session.defaultName || t("guest")}
-        value={session.name}
-        onChange={(event) => session.setName(event.target.value)}
-      />
-      <PencilIcon />
-    </label>
+    {session.canSetName && (
+      <label htmlFor="nick">
+        <span>{t("yourName")}</span>
+        <input
+          id="nick"
+          maxLength={MAX_NAME}
+          autoComplete="off"
+          placeholder={session.defaultName || t("guest")}
+          value={session.name}
+          onChange={(event) => session.setName(event.target.value)}
+        />
+        <PencilIcon />
+      </label>
+    )}
     <select
       id="lang"
       aria-label={t("language")}
@@ -58,42 +59,37 @@ export function StatusBar({ session, access, onInvite, onManage }: StatusBarProp
           <span>{t("inviteShort")}</span>
         </button>
       )}
-      {session.isAdmin && session.people.length > 1 && (
-        <button id="manage" type="button" className="chip" onClick={onManage}>
-          <PeopleIcon />
-          <span>{t("manage")}</span>
-        </button>
-      )}
-      <AdminNotice session={session} />
+      <div className="roleStatus" role="status">
+        {session.isAdmin &&
+          (session.people.length > 1 ? (
+            <button
+              type="button"
+              className="adminBadge"
+              id="manage"
+              onClick={onManage}
+              title={t("manageTitle")}
+              aria-label={t("admin") + " · " + t("manageTitle")}
+              aria-haspopup="dialog"
+            >
+              <CrownIcon />
+              {t("admin")}
+              <svg viewBox="0 0 16 16" className="icon arrow" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+          ) : (
+            <span className="adminBadge">
+              <CrownIcon />
+              {t("admin")}
+            </span>
+          ))}
+      </div>
       {access && alone && maybeWrongPassword && (
         <button id="wrong" type="button" className="link" onClick={() => access.forgetPassword()}>
           {t("passwordOther")}
         </button>
       )}
     </div>
-  );
-}
-
-/** Tells someone who has just been put in charge. */
-function AdminNotice({ session }: { session: Session }) {
-  const { admin } = session.game;
-  const [previous, setPrevious] = useState(admin);
-  const [visible, setVisible] = useState(false);
-  if (admin !== previous) {
-    setPrevious(admin);
-    setVisible(session.isAdmin && previous !== ""); // whoever opened the room knows
-  }
-
-  useEffect(() => {
-    if (!visible) return;
-    const timer = setTimeout(() => setVisible(false), 8000);
-    return () => clearTimeout(timer);
-  }, [visible]);
-
-  return (
-    <p id="notice" role="status">
-      {visible && t("nowAdmin")}
-    </p>
   );
 }
 

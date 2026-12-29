@@ -101,3 +101,17 @@ main > * {
     min-height: 3em;
   }
 }
+
+/* Keep Start reachable when the setup controls make the lobby taller than the screen. */
+main:has(#acts.lobby #go) {
+  mask: none;
+  padding-bottom: 0;
+  scroll-padding-bottom: 82px;
+}
+#acts.lobby:has(#go) {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding-block: 8px;
+  box-shadow: 0 -12px 12px -6px var(--bg);
+}
