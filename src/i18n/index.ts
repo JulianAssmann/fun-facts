@@ -48,7 +48,7 @@ function lookUp(code: string, key: string, n: unknown): string | undefined {
   return typeof text === "string" ? text : undefined;
 }
 
-export const formatNumber = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 2 });
+export const formatNumber = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 3 });
 
 /** "Ana, Ben und Cem" */
 export const formatList = (items: string[]) => new Intl.ListFormat(language).format(items);

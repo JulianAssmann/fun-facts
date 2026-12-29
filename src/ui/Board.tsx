@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { MouseEvent, CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import { PrivateNumber } from "./PrivateNumber";
+import "./mobile.css";
 import { Creature } from "../creature/Creature";
 import { colourOf, isPale } from "../creature/look";
 import { restOfLine } from "../game/state";
@@ -9,24 +11,81 @@ import type { Session } from "../session";
 import type { View } from "./view";
 
 /** CSS order of a name that isn't in the line yet: below everything. */
-const TRAY = 950;
+export const TRAY = 950;
 /** Pixels from the edge where dragging starts to scroll. */
 const EDGE = 40;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-/**
- * The line from most to least. Names keep their place in the DOM and move with CSS `order`, because touch
- * screens lose track of a drag when its element is moved.
- */
 export function Board({ view }: { view: View }) {
   const { session, game, myTurn, reveal } = view;
+  const others = restOfLine(game);
+  const shown = reveal?.shown.size;
+  const active = shown ? game.line[game.line.length - shown] : myTurn ? session.me : undefined;
+  const items = lineUp(view, others).map((tag) => ({
+    ...tag,
+    name: game.entries[tag.id]?.name ?? "",
+    look: game.entries[tag.id]?.look ?? 0,
+    revealed: reveal?.shown.has(tag.id) ?? false,
+  }));
+  return (
+    <>
+      <div className="turnQueue">
+        {game.phase === "place" &&
+          game.order.slice(game.turn).map((id) => (
+            <span key={id} title={game.entries[id]?.name}>
+              <Creature look={game.entries[id]?.look ?? 0} />
+            </span>
+          ))}
+      </div>
+
+      <PlacementBoard
+        items={items}
+        others={others}
+        me={session.me}
+        preview={session.preview}
+        move={myTurn ? (index) => session.movePreview(index) : undefined}
+        active={active}
+        revision={game.version}
+        size={game.order.length}
+      />
+    </>
+  );
+}
+
+interface BoardProps {
+  items: (Tag & { name: string; look: number; revealed: boolean })[];
+  others: string[];
+  me: string;
+  preview: number | null;
+  move?: (index: number) => void;
+  active?: string;
+  revision: number;
+  size: number;
+  practice?: boolean;
+}
+
+/** Keep the same DOM nodes throughout a gesture so touch and keyboard focus follow the moving name. */
+export function PlacementBoard({
+  items,
+  others,
+  me,
+  preview,
+  move,
+  active,
+  revision,
+  size,
+  practice = false,
+}: BoardProps) {
   const board = useRef<HTMLDivElement>(null);
   const tags = useRef(new Map<PlayerId, HTMLElement>());
   const positions = useRef(new Map<PlayerId, number>()); // offsetTop after the last update
   const drag = useRef<{ pointer: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
-  const others = restOfLine(game);
-
+  const target = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!active || drag.current || practice) return;
+    tags.current.get(active)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [active, preview, revision, practice]);
   const stopDragging = () => {
     drag.current = null;
     setDragging(false);
@@ -34,14 +93,18 @@ export function Board({ view }: { view: View }) {
 
   /** Keeps the dragged name under the pointer. */
   const follow = () => {
-    const tag = tags.current.get(session.me);
+    const tag = tags.current.get(me);
     if (!tag || !board.current) return;
     if (!drag.current) {
       tag.style.transform = "";
       return;
     }
+    if (target.current) {
+      target.current.style.top = tag.offsetTop + "px";
+      target.current.style.height = tag.offsetHeight + "px";
+    }
     const offset = drag.current.y - board.current.getBoundingClientRect().top - tag.offsetTop - tag.offsetHeight / 2;
-    tag.style.transform = `translateY(${offset}px) rotate(-1.5deg)`;
+    tag.style.transform = `translateY(${offset}px) scale(.83) rotate(-2deg)`;
   };
 
   /** The position in the line at this height, or null while the name is still below it. */
@@ -49,17 +112,17 @@ export function Board({ view }: { view: View }) {
     const y = clientY - board.current!.getBoundingClientRect().top;
     const line = others.flatMap((id) => tags.current.get(id) ?? []);
     const last = line.at(-1);
-    if (session.preview === null && last && y > last.offsetTop + last.offsetHeight + 6) return null;
+    if (preview === null && last && y > last.offsetTop + last.offsetHeight + 28) return null;
     return line.filter((tag) => tag.offsetTop + tag.offsetHeight / 2 < y).length;
   };
 
-  useEffect(stopDragging, [game.version]);
+  useEffect(stopDragging, [revision]);
 
   // Names slide to their new place.
   useLayoutEffect(() => {
     for (const [id, tag] of tags.current) {
       const before = positions.current.get(id);
-      const isDragged = drag.current !== null && id === session.me;
+      const isDragged = drag.current !== null && id === me;
       if (before !== undefined && before !== tag.offsetTop && !isDragged && !calm.matches) {
         const from = { transform: `translateY(${before - tag.offsetTop}px)` };
         tag.animate([from, { transform: "none" }], { duration: 170, easing: "ease-out" });
@@ -72,30 +135,31 @@ export function Board({ view }: { view: View }) {
   // The pointer can leave the name while dragging, so the whole window listens.
   useEffect(() => {
     if (!dragging) return;
-    const move = (event: PointerEvent) => {
+    const track = (event: PointerEvent) => {
       if (event.pointerId !== drag.current?.pointer) return;
       drag.current.y = event.clientY;
-      scrollNearEdge(event.clientY);
+      scrollNearEdge(event.clientY, board.current);
       const index = indexAt(event.clientY);
-      if (index !== null) session.movePreview(index);
+      if (index !== null) move?.(index);
       follow();
     };
     const end = (event: PointerEvent) => {
       if (event.pointerId === drag.current?.pointer) stopDragging();
     };
-    addEventListener("pointermove", move);
+    addEventListener("pointermove", track);
     addEventListener("pointerup", end);
     addEventListener("pointercancel", end);
     return () => {
-      removeEventListener("pointermove", move);
+      removeEventListener("pointermove", track);
       removeEventListener("pointerup", end);
       removeEventListener("pointercancel", end);
     };
   });
 
   const grab = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button > 0) return;
+    if (event.button > 0 || !event.isPrimary || !others.length) return;
     event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus({ preventScroll: true });
     drag.current = { pointer: event.pointerId, y: event.clientY };
     setDragging(true);
@@ -104,18 +168,37 @@ export function Board({ view }: { view: View }) {
     const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
     if (!step) return;
     event.preventDefault();
-    movePreviewBy(session, step);
+    move?.(Math.max(0, Math.min(others.length, preview === null ? others.length : preview + step)));
   };
 
+  function tap(event: MouseEvent<HTMLDivElement>) {
+    if (!move || !others.length || (event.target as Element).closest(".mine,button")) return;
+    const at = indexAt(event.clientY);
+    if (at !== null) move(at);
+  }
   return (
-    <div id="board" ref={board}>
+    <div
+      id={practice ? "practiceBoard" : "board"}
+      className="lineBoard"
+      onClick={move ? tap : undefined}
+      data-density={size > 8 ? "small" : size > 5 ? "medium" : "large"}
+      ref={board}
+    >
+      {dragging && preview !== null && <div ref={target} className="dropTarget" aria-hidden="true" />}
+      <span className="srOnly" aria-live="polite">
+        {[...items]
+          .sort((a, b) => a.order - b.order)
+          .map(({ name, answer, order, revealed }, i) =>
+            order === TRAY ? "" : i + 1 + ". " + name + (answer !== null && revealed ? " " + formatNumber(answer) : ""),
+          )
+          .join(", ")}
+      </span>
       <p>{t("most")}</p>
-      <p id="least">{t("least")}</p>
-      {lineUp(view, others).map(({ id, order, kind, answer }) => {
-        const { name = "", look = 0 } = game.entries[id] ?? {};
-        const isMe = id === session.me;
+      <p className="least">{t("least")}</p>
+      {items.map(({ id, order, kind, answer, name, look, revealed }) => {
+        const isMe = id === me;
         const style: CSSProperties = { order, background: colourOf(look), color: isPale(look) ? "#23150d" : "#fff" };
-        const handles = isMe && myTurn && { tabIndex: 0, "aria-label": t("dragLabel"), onPointerDown: grab, onKeyDown };
+        const handles = isMe && move && { tabIndex: 0, "aria-label": t("dragLabel"), onPointerDown: grab, onKeyDown };
         return (
           <div
             key={id}
@@ -125,6 +208,7 @@ export function Board({ view }: { view: View }) {
                 tags.current.delete(id);
               };
             }}
+            aria-hidden={!isMe || !move || undefined}
             className={`tag ${kind} ${isMe && dragging ? "drag" : ""}`}
             style={style}
             {...handles}
@@ -132,11 +216,17 @@ export function Board({ view }: { view: View }) {
             <Creature look={look} outlined />
             <span className="name">
               {name || t("guest")}
-              {isMe && ` ${t("youTag")}`}
+              {isMe && !practice && ` ${t("youTag")}`}
             </span>
             {/* The key makes the number flip over when it is revealed. */}
-            <b key={reveal?.shown.has(id) ? "shown" : "secret"} className={reveal?.shown.has(id) ? "flip" : ""}>
-              {answer === null ? "?" : formatNumber(answer)}
+            <b key={revealed ? "shown" : "secret"} className={revealed ? "flip" : ""}>
+              {answer === null ? (
+                "?"
+              ) : isMe && !revealed && !practice ? (
+                <PrivateNumber value={answer} />
+              ) : (
+                formatNumber(answer)
+              )}
             </b>
             {kind === "right" && (
               <em className="plus" aria-hidden="true">
@@ -193,7 +283,7 @@ function kindOf({ reveal }: View, id: PlayerId) {
 /** Until the reveal, players only see their own. */
 function visibleAnswer({ session, game, reveal }: View, id: PlayerId): number | null {
   if (reveal?.shown.has(id)) return game.entries[id]?.answer ?? null;
-  if (id === session.me && session.answer && session.hasAnswered) return session.answer.value;
+  if (id === session.me && session.isMyTurn && session.answer && session.hasAnswered) return session.answer.value;
   return null;
 }
 
@@ -213,12 +303,12 @@ export function movePreviewBy(session: Session, step: number) {
   session.movePreview(session.preview === null ? lowest : session.preview + step);
 }
 
-function scrollNearEdge(y: number) {
-  const area = document.querySelector("main");
+function scrollNearEdge(y: number, board: HTMLElement | null) {
+  const area = board?.closest("dialog, main");
   if (!area) return;
   const { top, bottom } = area.getBoundingClientRect();
   const step = y < Math.max(0, top) + EDGE ? -10 : y > Math.min(innerHeight, bottom) - EDGE ? 10 : 0;
   if (!step) return;
   area.scrollBy(0, step);
-  scrollBy(0, step); // on very low screens the whole page scrolls
+  if (area.tagName !== "DIALOG") scrollBy(0, step); // on very low screens the whole page scrolls
 }

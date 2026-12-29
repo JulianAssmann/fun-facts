@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { MAX_NAME } from "../game/state";
 import { currentLanguage, languages, setLanguage, t } from "../i18n";
+import { ResponsiveHeader } from "./ResponsiveHeader";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
 import { InviteIcon, PeopleIcon, PencilIcon } from "./icons";
 
 export const Header = ({ session }: { session: Session }) => (
-  <header>
+  <ResponsiveHeader compact={["place", "adjust", "reveal"].includes(session.game.phase)}>
     <h1>Fun Facts</h1>
     <label htmlFor="nick">
       <span>{t("yourName")}</span>
@@ -32,7 +33,7 @@ export const Header = ({ session }: { session: Session }) => (
         </option>
       ))}
     </select>
-  </header>
+  </ResponsiveHeader>
 );
 
 interface StatusBarProps {

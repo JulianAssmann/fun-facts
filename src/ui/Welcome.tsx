@@ -1,9 +1,11 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
+import { changePart, colourOf } from "../creature/look";
 import { Creature } from "../creature/Creature";
 import { t } from "../i18n";
 import type { RoomAccess } from "../net/access";
 import type { Session } from "../session";
 import { deviceStorage } from "../storage";
+import { PlacementBoard, TRAY } from "./Board";
 import { Dialog } from "./Dialog";
 import { LookDialog } from "./LookDialog";
 import "./welcome.css";
@@ -49,84 +51,116 @@ export function Welcome({ access, session }: { access: RoomAccess; session: Sess
 
 export function Rules({ session, firstVisit = false }: { session: Session; firstVisit?: boolean }) {
   const [open, setOpen] = useState(() => firstVisit && !deviceStorage.get("funfacts-intro"));
-  const [choice, choose] = useState<number>();
   const close = () => {
     deviceStorage.set("funfacts-intro", true);
     setOpen(false);
   };
-  const won = choice === 1;
-  const players = [
-    { name: "Alex", look: 4, value: 12 },
-    { name: "Kim", look: 8708, value: 5 },
-    { name: "Sam", look: 17412, value: 2 },
-  ];
-  const answer = (
-    <div className="demo self">
-      <Creature look={session.look} outlined />
-      {t(won ? "you" : "demoAnswer")}
-      <strong className="big">8</strong>
-    </div>
-  );
   return (
     <>
-      <button
-        className="link"
-        onClick={() => {
-          choose(undefined);
-          setOpen(true);
-        }}
-      >
+      <button className="link" onClick={() => setOpen(true)}>
         {t("rules")}
       </button>
       <Dialog id="tutorial" open={open} onClose={close}>
-        <div className="demoPrompt">
-          <div className="demoHeader">
-            <span>{t("demoRound")}</span>
-            <button type="button" onClick={close} aria-label={t("close")}>
-              <svg viewBox="0 0 24 24" className="icon" aria-hidden="true">
-                <path d="M6 6 18 18M6 18 18 6" />
-              </svg>
-            </button>
-          </div>
-          <h2 className="big" id="tutorial-title">
-            {t("demoTitle")}
-          </h2>
-          {!won && (
-            <>
-              <p>{t("demoIntro")}</p>
-              {answer}
-            </>
-          )}
-          <p className="demoHint" role="status">
-            {t(won ? "demoWin" : choice === undefined ? "demoPlace" : "demoRetry")}
-          </p>
+        <Practice look={session.look} close={close} />
+      </Dialog>
+    </>
+  );
+}
+
+const examples = [
+  { name: "Alex", look: 4, answer: 12 },
+  { name: "Kim", look: 8708, answer: 5 },
+  { name: "Sam", look: 17412, answer: 2 },
+];
+
+function Practice({ look, close }: { look: number; close: () => void }) {
+  const [position, setPosition] = useState<number | null>(null);
+  const [checked, check] = useState(false);
+  const won = checked && position === 1;
+  const move = (index: number) => {
+    check(false);
+    setPosition(index);
+  };
+  const names = examples.map((p) => p.name);
+  const items = [
+    ...examples.map((p, i) => ({
+      ...p,
+      id: p.name,
+      order: 2 * i + 2,
+      kind: "",
+      revealed: true,
+      // Keep the player easy to spot when their chosen colour matches an example.
+      look: colourOf(p.look) === colourOf(look) ? changePart(p.look, 1, 1) : p.look,
+    })),
+    {
+      id: "self",
+      name: t("you"),
+      look,
+      answer: 8,
+      order: position === null ? TRAY : position * 2 + 1,
+      kind: won ? "right" : position === null ? "mine tray" : "mine",
+      revealed: true,
+    },
+  ];
+  return (
+    <>
+      <div className="demoPrompt">
+        <div className="demoHeader">
+          <span>{t("demoRound")}</span>
+          <button type="button" onClick={close} aria-label={t("close")}>
+            <svg viewBox="0 0 24 24" className="icon" aria-hidden="true">
+              <path d="M6 6 18 18M6 18 18 6" />
+            </svg>
+          </button>
         </div>
-        <div className={won ? "demoBoard complete" : "demoBoard"}>
-          {[...players, null].map((player, i) => (
-            <Fragment key={i}>
-              {won ? (
-                i === choice && answer
-              ) : (
-                <button type="button" className="gap" aria-label={t("demoGap", { n: i + 1 })} onClick={() => choose(i)}>
-                  <span aria-hidden="true">{choice === i ? "×" : "+"}</span>
-                </button>
-              )}
-              {player && (
-                <div className="demo">
-                  <Creature look={player.look} />
-                  {player.name}
-                  <strong className="big">{player.value}</strong>
-                </div>
-              )}
-            </Fragment>
-          ))}
-        </div>
-        {won && (
-          <button type="button" className="primary big" autoFocus onClick={close}>
+        <h2 className="big" id="tutorial-title">
+          {t("demoTitle")}
+        </h2>
+        <p className="demoHint" role="status">
+          {t(won ? "demoWin" : checked ? "demoRetry" : "demoPlace")}
+        </p>
+      </div>
+      <PlacementBoard
+        items={items}
+        others={names}
+        preview={position}
+        me="self"
+        move={won ? undefined : move}
+        size={items.length}
+        revision={0}
+        practice
+      />
+      <div className="demoActions">
+        {won ? (
+          <button className="primary big" type="button" autoFocus onClick={close}>
             {t("demoDone")}
           </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="outline"
+              aria-label={t("up")}
+              disabled={position === 0}
+              onClick={() => move(position === null ? names.length : position - 1)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="outline"
+              aria-label={t("down")}
+              disabled={position === null || position === names.length}
+              onClick={() => move((position ?? 0) + 1)}
+            >
+              ↓
+            </button>
+            <button type="button" className="primary big" disabled={position === null} onClick={() => check(true)}>
+              {t("place")}
+            </button>
+          </>
         )}
-      </Dialog>
+      </div>
     </>
   );
 }

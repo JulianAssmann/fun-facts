@@ -27,10 +27,17 @@ export function Actions({ view }: { view: View }) {
     <div id="acts">
       {view.myTurn && lowest > 0 && (
         <>
+          {session.preview !== null && (
+            <small role="status">{t("position", { i: session.preview + 1, n: lowest + 1 })}</small>
+          )}
           <Action id="up" disabled={session.preview === 0} onClick={() => movePreviewBy(session, -1)}>
             {t("up")}
           </Action>
-          <Action id="down" disabled={session.preview === lowest} onClick={() => movePreviewBy(session, 1)}>
+          <Action
+            id="down"
+            disabled={session.preview === null || session.preview === lowest}
+            onClick={() => movePreviewBy(session, 1)}
+          >
             {t("down")}
           </Action>
         </>
