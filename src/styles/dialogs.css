@@ -52,6 +52,11 @@ dialog :focus-visible {
   font-size: 15px;
   text-align: center;
 }
+#parts .partPosition {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+}
 #parts button {
   min-height: 46px;
   width: 40px;

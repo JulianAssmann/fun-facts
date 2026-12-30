@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { accessoryTransform, faceTransform } from "./fit";
 import { unpack, colourOf, isPale } from "./look";
-import { BODIES, ClosedEyes, EXTRAS, EYES, INK, MOUTHS, PATTERNS, SmallMouth } from "./shapes";
+import { BODIES, BODY_DETAILS, ClosedEyes, EXTRAS, EYES, INK, MOUTHS, PATTERNS, SmallMouth } from "./shapes";
 
 interface Props {
   look: number;
@@ -21,6 +21,7 @@ export function Creature({ look, asleep = false, outlined = false, ready = false
     <span className="creature">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <path d={BODIES[body]} fill={colour} stroke="#fffdf7" strokeWidth={outlined ? 5 : 0} />
+        {BODY_DETAILS[body]?.()}
         {pattern > 0 && (
           <>
             <clipPath id={clip}>

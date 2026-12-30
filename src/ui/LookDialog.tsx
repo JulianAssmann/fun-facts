@@ -1,5 +1,5 @@
 import { Creature } from "../creature/Creature";
-import { PARTS, changePart, randomLook } from "../creature/look";
+import { PARTS, changePart, randomLook, unpack } from "../creature/look";
 import { t } from "../i18n";
 import type { Session } from "../session";
 import { Dialog } from "./Dialog";
@@ -18,7 +18,7 @@ export const LookDialog = ({ session, open, onClose }: Props) => (
     </h2>
     <Creature look={session.look} />
     <div id="parts">
-      {PARTS.map(({ label }, part) => {
+      {PARTS.map(({ label, count }, part) => {
         const name = t(label);
         const change = (step: number) => session.setLook(changePart(session.look, part, step));
         return (
@@ -26,7 +26,12 @@ export const LookDialog = ({ session, open, onClose }: Props) => (
             <button type="button" aria-label={t("lookPrev", { part: name })} onClick={() => change(-1)}>
               ‹
             </button>
-            <strong>{name}</strong>
+            <strong>
+              {name}
+              <small className="partPosition">
+                {unpack(session.look)[part]! + 1} / {count}
+              </small>
+            </strong>
             <button type="button" aria-label={t("lookNext", { part: name })} onClick={() => change(1)}>
               ›
             </button>

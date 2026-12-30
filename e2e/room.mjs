@@ -31,8 +31,12 @@ test("all body and accessory combinations fit the mobile character editor", asyn
   await page.evaluate(() => document.fonts.ready);
   const nextBody = dialog.locator("#parts > div").nth(0).locator("button").last();
   const nextExtra = dialog.locator("#parts > div").nth(4).locator("button").last();
-  for (let body = 0; body < 9; body++) {
-    for (let extra = 0; extra < 12; extra++) {
+  const [bodies, extras] = await page.evaluate(async () => {
+    const { PARTS } = await import("/src/creature/look.ts");
+    return [PARTS[0].count, PARTS[4].count];
+  });
+  for (let body = 0; body < bodies; body++) {
+    for (let extra = 0; extra < extras; extra++) {
       const bounds = await dialog.evaluate((el, extra) => {
         const svg = el.querySelector(".creature svg");
         const art = svg.getBBox();
