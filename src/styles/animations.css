@@ -117,10 +117,10 @@
     transform: translateY(-16px);
   }
 }
-#crew .ready .creature {
+[data-creature-motion="on"] #crew .ready .creature {
   animation: hop 0.35s;
 }
-#crew .cheer .creature {
+[data-creature-motion="on"] #crew .cheer .creature {
   animation: hop 0.5s 4;
 }
 #crew .cheer:nth-child(even) .creature {
@@ -159,4 +159,48 @@
 /* ---------- an answer locking in */
 #answered {
   animation: pop-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* Creature movement is local and optional. Reactions are only a visual accent; the
+   existing score, checkmarks and crosses remain the authoritative feedback. */
+.creaturePupil {
+  transform: translateX(var(--rest-x));
+}
+.creatureReaction {
+  display: none;
+}
+[data-creature-motion="on"] .creature[data-reaction] .creatureMouth {
+  display: none;
+}
+[data-creature-motion="on"] .creature[data-reaction] .creatureReaction {
+  display: inline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-creature-motion="on"] .creaturePupil {
+    transition: transform 110ms ease-out;
+  }
+  [data-creature-motion="on"] svg[data-tracking][data-gaze] .creaturePupil {
+    transform: translate(calc(var(--gaze-x) * var(--pupil-travel)), calc(var(--gaze-y) * var(--pupil-travel)));
+  }
+  @keyframes creature-cheer {
+    28% {
+      transform: translateY(-2px) rotate(-5deg) scale(1.05);
+    }
+    65% {
+      transform: rotate(4deg) scale(0.98);
+    }
+  }
+  @keyframes creature-sigh {
+    35% {
+      transform: scale(1.04, 0.88) rotate(-4deg);
+    }
+  }
+  [data-creature-motion="on"] .creature[data-reaction="happy"] svg {
+    transform-origin: 50% 85%;
+    animation: creature-cheer 0.56s ease-out;
+  }
+  [data-creature-motion="on"] .creature[data-reaction="sad"] svg {
+    transform-origin: 50% 85%;
+    animation: creature-sigh 0.64s ease-out;
+  }
 }

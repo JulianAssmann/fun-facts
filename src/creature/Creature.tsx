@@ -3,6 +3,8 @@ import { accessoryTransform, faceTransform } from "./fit";
 import { unpack, colourOf, isPale } from "./look";
 import { BODIES, ClosedEyes, EXTRAS, EYES, INK, MOUTHS, PATTERNS, SmallMouth } from "./shapes";
 
+import { ReactionMouth } from "./shapes";
+
 interface Props {
   look: number;
   asleep?: boolean;
@@ -10,16 +12,18 @@ interface Props {
   outlined?: boolean;
   /** Holds up a sign with a tick. */
   ready?: boolean;
+  /** Mood changes only after the actual result for this entry is known. */
+  reaction?: "happy" | "sad";
 }
 
-export function Creature({ look, asleep = false, outlined = false, ready = false }: Props) {
+export function Creature({ look, asleep = false, outlined = false, ready = false, reaction }: Props) {
   const clip = useId();
   const [body, , eyes, mouth, extra, pattern] = unpack(look);
   const colour = colourOf(look);
 
   return (
-    <span className="creature">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
+    <span className="creature" data-reaction={asleep ? undefined : reaction}>
+      <svg viewBox="0 0 100 100" aria-hidden="true" data-gaze={!asleep && !reaction ? "" : undefined}>
         <path d={BODIES[body]} fill={colour} stroke="#fffdf7" strokeWidth={outlined ? 5 : 0} />
         {pattern > 0 && (
           <>
@@ -33,7 +37,12 @@ export function Creature({ look, asleep = false, outlined = false, ready = false
         )}
         <g transform={faceTransform(body)}>
           {asleep ? <ClosedEyes /> : EYES[eyes]?.(colour)}
-          {asleep ? <SmallMouth /> : MOUTHS[mouth]?.()}
+          <g className="creatureMouth">{asleep ? <SmallMouth /> : MOUTHS[mouth]?.()}</g>
+          {!asleep && reaction && (
+            <g className="creatureReaction">
+              <ReactionMouth reaction={reaction} />
+            </g>
+          )}
         </g>
         {extra > 0 && <g transform={accessoryTransform(body, extra)}>{EXTRAS[extra]?.()}</g>}
         {ready && (

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCreatureMotionController } from "../creature/motion";
 import { rating } from "../game/scoring";
 import { currentLanguage, onLanguageChange } from "../i18n";
 import type { RoomAccess } from "../net/access";
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export function App({ session, access, connect }: Props) {
+  useCreatureMotionController();
   useSyncExternalStore(session.subscribe, () => session.revision);
   const language = useSyncExternalStore(onLanguageChange, currentLanguage);
   const [locked, setLocked] = useState(access !== undefined && access.roomId === null);

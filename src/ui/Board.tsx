@@ -229,7 +229,11 @@ export function PlacementBoard({
             style={style}
             {...handles}
           >
-            <Creature look={look} outlined />
+            <Creature
+              look={look}
+              outlined
+              reaction={kind === "right" ? "happy" : kind === "wrong" ? "sad" : undefined}
+            />
             <span className="name">
               {name || t("guest")}
               {isMe && !practice && ` ${t("youTag")}`}
