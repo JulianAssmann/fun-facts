@@ -1,6 +1,6 @@
 // The parts that creatures are made of, drawn in a box of 100 by 100. Hats may stick out at the top.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export const INK = "#23150d";
 const ROSE = "#ff5d8f";
@@ -31,7 +31,19 @@ const Dot = ({
 const Eye = ({ x, y, r, pupil = r / 2 }: { x: number; y: number; r: number; pupil?: number }) => (
   <>
     <Dot x={x} y={y} r={r} colour="#fff" />
-    <Dot x={x + 2 * Math.sign(50 - x)} y={y} r={pupil} />
+    <circle
+      className="creaturePupil"
+      cx={x}
+      cy={y}
+      r={pupil}
+      fill={INK}
+      style={
+        {
+          "--rest-x": `${2 * Math.sign(50 - x)}px`,
+          "--pupil-travel": `${r - pupil - 1}px`,
+        } as CSSProperties
+      }
+    />
   </>
 );
 const TwoEyes = ({ y = 46, r = 11 }: { y?: number; r?: number }) => (
@@ -217,6 +229,19 @@ export const MOUTHS: (() => ReactNode)[] = [
     </>
   ),
 ];
+
+/** Brief result expressions; eye choices (including glasses) stay intact. */
+export function ReactionMouth({ reaction }: { reaction: "happy" | "sad" }) {
+  return reaction === "happy" ? (
+    <>
+      <Shape d="M32 63h36Q66 81 50 81T32 63Z" />
+      <Shape d="M40 76q10-10 20 0-5 5-10 5t-10-5Z" colour={ROSE} />
+      <Shape d="M34 64h32l-2 5H36Z" colour="#fff" />
+    </>
+  ) : (
+    <Stroke d="M38 73q12-15 24 0" width={4.5} />
+  );
+}
 
 export const EXTRAS: (() => ReactNode)[] = [
   () => null,

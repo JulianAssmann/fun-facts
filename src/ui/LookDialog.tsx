@@ -3,6 +3,7 @@ import { PARTS, changePart, randomLook, unpack } from "../creature/look";
 import { t } from "../i18n";
 import type { Session } from "../session";
 import { Dialog } from "./Dialog";
+import { setCreatureMotion, useCreatureMotion } from "../creature/motion";
 
 interface Props {
   session: Session;
@@ -39,6 +40,7 @@ export const LookDialog = ({ session, open, onClose }: Props) => (
         );
       })}
     </div>
+    <CreatureMotionOption />
     <div className="buttons">
       <button id="random" className="outline" type="button" onClick={() => session.setLook(randomLook())}>
         {t("lookRandom")}
@@ -49,3 +51,16 @@ export const LookDialog = ({ session, open, onClose }: Props) => (
     </div>
   </Dialog>
 );
+
+function CreatureMotionOption() {
+  const enabled = useCreatureMotion();
+  return (
+    <label className="creatureMotionOption">
+      <span>
+        <strong>{t("lookMotion")}</strong>
+        <small>{t("lookMotionHint")}</small>
+      </span>
+      <input type="checkbox" checked={enabled} onChange={(event) => setCreatureMotion(event.target.checked)} />
+    </label>
+  );
+}

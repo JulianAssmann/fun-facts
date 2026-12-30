@@ -230,6 +230,87 @@ test("the explainer teaches regular placement first, with optional first-player 
   await demo.waitFor({ state: "hidden" });
 });
 
+test("creatures follow the mouse only when motion is enabled and motion settings persist", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    localStorage.setItem("funfacts-settings", JSON.stringify({ look: 0, language: "en" }));
+  });
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.locator(".cast").click();
+  const dialog = page.locator("#looks");
+  await dialog.waitFor();
+  const svg = dialog.locator(".creature svg");
+  const eye = svg.locator(".creaturePupil").first();
+  const option = dialog.getByRole("checkbox");
+  assert.ok(await option.isChecked());
+  const rect = await svg.boundingBox();
+  await page.mouse.move(rect.x - 55, rect.y + rect.height / 2);
+  await page.waitForFunction(() => {
+    const pupil = document.querySelector("#looks .creaturePupil");
+    return new DOMMatrix(getComputedStyle(pupil).transform).m41 < -2;
+  });
+  await page.mouse.move(rect.x + rect.width + 55, rect.y + rect.height / 2);
+  await page.waitForFunction(() => {
+    const pupil = document.querySelector("#looks .creaturePupil");
+    return new DOMMatrix(getComputedStyle(pupil).transform).m41 > 3;
+  });
+  await option.uncheck();
+  await page.waitForFunction(() => document.documentElement.dataset.creatureMotion === "off");
+  await page.mouse.move(rect.x - 55, rect.y + rect.height / 2);
+  assert.equal(await svg.getAttribute("data-tracking"), null);
+  await page.waitForFunction(() => {
+    const pupil = document.querySelector("#looks .creaturePupil");
+    return Math.abs(new DOMMatrix(getComputedStyle(pupil).transform).m41 - 2) < 0.001;
+  });
+  await page.reload();
+  await page.locator(".cast").click();
+  assert.equal(await option.isChecked(), false);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await option.check();
+  await page.mouse.move(rect.x - 55, rect.y + rect.height / 2);
+  assert.equal(await svg.getAttribute("data-tracking"), null);
+  assert.equal(await eye.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41), 2);
+});
+
+test("reveal reactions celebrate correct rows and gently frown at outliers without leaking results", async (t) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  t.after(() => page.close());
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.locator(".welcome button.link").click();
+  const demo = page.locator("#tutorial");
+  const action = demo.locator(".demoActions .primary");
+  const board = demo.locator("#practiceBoard");
+  await action.click();
+  await demo.locator("#practiceAnswer input").fill("8");
+  await demo.locator("#practiceAnswer button").click();
+  await board.locator(".mine").press("ArrowUp"); // deliberately place 8 below 5
+  assert.equal(await board.locator("[data-reaction]").count(), 0);
+  await action.click();
+  await page.waitForFunction(() => !document.querySelector(".demoActions .primary").disabled);
+  await action.click();
+  await board.locator(".flip").first().waitFor();
+  assert.equal(await board.locator("[data-reaction]").count(), 0);
+  const sad = board.locator(".wrong .creature[data-reaction=sad]").first();
+  const happy = board.locator(".right .creature[data-reaction=happy]").first();
+  await sad.waitFor();
+  assert.equal(await sad.locator(".creatureReaction").isVisible(), true);
+  assert.match(await sad.locator("svg").evaluate((el) => getComputedStyle(el).animationName), /creature-sigh/);
+  await happy.waitFor();
+  assert.equal(await happy.locator(".creatureReaction").isVisible(), true);
+  assert.match(await happy.locator("svg").evaluate((el) => getComputedStyle(el).animationName), /creature-cheer/);
+  // Reduced motion still shows the expression, with no autonomous movement.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await happy.locator("svg").evaluate((el) => getComputedStyle(el).animationName), "none");
+  assert.equal(await happy.locator(".creatureReaction").isVisible(), true);
+  await page.evaluate(async () => {
+    const { setCreatureMotion } = await import("/src/creature/motion.ts");
+    setCreatureMotion(false);
+  });
+  await happy.locator(".creatureReaction").waitFor({ state: "hidden" });
+  assert.equal(await happy.locator(".creatureMouth").isVisible(), true);
+});
+
 test("Alex visibly drags to a different position for all four placements", async (t) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
   t.after(() => page.close());
