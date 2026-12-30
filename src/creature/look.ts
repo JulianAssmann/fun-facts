@@ -1,6 +1,6 @@
 // A look is one whole number that packs six choices, which keeps it easy to share and store.
-// To add a variant, append it to its list in shapes.tsx. Looks saved earlier then show something else,
-// which is harmless.
+// The original nine body indices keep their historical mixed-radix encoding. New bodies
+// get separate, contiguous banks, so adding a body never changes saved looks or demo avatars.
 
 import type { TextKey } from "../i18n";
 import { BODIES, COLOURS, EXTRAS, EYES, MOUTHS, PALE_COLOURS, PATTERNS } from "./shapes";
@@ -15,21 +15,45 @@ export const PARTS: { label: TextKey; count: number }[] = [
   { label: "lookPattern", count: PATTERNS.length },
 ];
 
-export const LOOKS = PARTS.reduce((product, { count }) => product * count, 1);
+const LEGACY_BODIES = 9;
+const APPEARANCE_PARTS = PARTS.slice(1);
+const APPEARANCES = APPEARANCE_PARTS.reduce((product, { count }) => product * count, 1);
+const LEGACY_LOOKS = LEGACY_BODIES * APPEARANCES;
 
+export const LOOKS = BODIES.length * APPEARANCES;
 type Choices = [body: number, colour: number, eyes: number, mouth: number, extra: number, pattern: number];
 
 export function unpack(look: number): Choices {
-  const choices = PARTS.map(({ count }) => {
-    const choice = look % count;
-    look = Math.floor(look / count);
+  // Incoming rooms may contain an ID from a newer release; use an old valid look as a fallback.
+  if (!isLook(look)) look = Number.isSafeInteger(look) && look >= 0 ? look % LEGACY_LOOKS : 0;
+  let body: number;
+  let appearance: number;
+  if (look < LEGACY_LOOKS) {
+    body = look % LEGACY_BODIES;
+    appearance = Math.floor(look / LEGACY_BODIES);
+  } else {
+    const extension = look - LEGACY_LOOKS;
+    body = LEGACY_BODIES + Math.floor(extension / APPEARANCES);
+    appearance = extension % APPEARANCES;
+  }
+  const choices = APPEARANCE_PARTS.map(({ count }) => {
+    const choice = appearance % count;
+    appearance = Math.floor(appearance / count);
     return choice;
   });
-  return choices as Choices;
+  return [body, ...choices] as Choices;
 }
 
-export const pack = (choices: number[]) =>
-  PARTS.reduceRight((look, { count }, part) => look * count + (choices[part] ?? 0), 0);
+export const pack = (choices: number[]) => {
+  const body = choices[0] ?? 0;
+  const appearance = APPEARANCE_PARTS.reduceRight(
+    (look, { count }, part) => look * count + (choices[part + 1] ?? 0),
+    0,
+  );
+  return body < LEGACY_BODIES
+    ? appearance * LEGACY_BODIES + body
+    : LEGACY_LOOKS + (body - LEGACY_BODIES) * APPEARANCES + appearance;
+};
 
 export const randomLook = () => Math.floor(Math.random() * LOOKS);
 

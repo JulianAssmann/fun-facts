@@ -51,7 +51,51 @@ export const BODIES = [
   "M50 4q7 18 23 31 17 16 17 32c0 21-16 29-40 29S10 88 10 67q0-16 17-32Q43 22 50 4Z",
   "M50 8l9 9 12-7 4 13 14 0-1 14 11 8-8 11 8 11-11 8 2 14-13 1-4 6H27l-4-6-13-1 2-14-11-8 8-11-8-11 11-8-1-14 14 0 4-13 12 7Z",
   "M12 50a38 38 0 0 1 76 0q0 14 7 26 2 10-7 12-8 0-11-12-1 20-11 20-8 0-8-15-1 15-8 15t-8-15q0 15-8 15-10 0-11-20-3 12-11 12-9-2-7-12 7-12 7-26Z",
+  // rabbit: a narrow forehead between two long ears
+  "M18 45Q8 31 16 13 22-4 32 8 42 17 42 31Q50 28 58 31 58 17 68 8 78-4 84 13 92 31 82 45 93 58 88 78 83 96 50 96 17 96 12 78 7 58 18 45Z",
+  // frog: raised brows, broad cheeks and little feet
+  "M12 47Q11 35 17 29a17 17 0 0 1 32-9h2a17 17 0 0 1 32 9q6 6 5 18 12 5 10 24-1 13-15 17l3 5q-5 5-23 1H37q-18 4-23-1l3-5Q3 84 2 71 0 52 12 47Z",
+  // mushroom: a wide cap and a rounded foot
+  "M50 10C74 10 94 27 96 44Q97 53 73 55L79 82Q81 96 50 96T21 82l6-27Q3 53 4 44C6 27 26 10 50 10Z",
+  // bat: pointed ears and scalloped wings
+  "M22 39 21 9l21 14h16L79 9l-1 30Q87 30 98 32L94 78Q82 65 75 84L70 78Q65 96 50 96T30 78l-5 6Q18 65 6 78L2 32Q13 30 22 39Z",
+  // axolotl: leafy external gills and a rounded face
+  "M25 29Q24 12 50 12t25 17Q90 12 96 18 99 24 83 39 100 35 98 46 97 55 84 55 98 61 91 69 83 75 77 65 86 83 74 92 62 96 50 96T26 92Q14 83 23 65 17 75 9 69 2 61 16 55 3 55 2 46 0 35 17 39 1 24 4 18 10 12 25 29Z",
 ];
+
+/** A small silhouette detail for the newer creatures, tinted with the player's colour. */
+export const BODY_DETAILS: Readonly<Record<number, () => ReactNode>> = {
+  9: () => (
+    <g fill="#fff" opacity={0.28}>
+      <path d="M22 16q5-10 10 0 6 11 5 20l-8 3q-12-12-7-23ZM78 16q-5-10-10 0-6 11-5 20l8 3q12-12 7-23Z" />
+    </g>
+  ),
+  10: () => (
+    <g fill="#fff" opacity={0.22}>
+      <ellipse cx={20} cy={62} rx={8} ry={5} />
+      <ellipse cx={80} cy={62} rx={8} ry={5} />
+    </g>
+  ),
+  11: () => (
+    <g fill="#fff" opacity={0.26}>
+      <path d="M27 55q23 3 46 0l6 27q2 14-29 14T21 82Z" />
+      <circle cx={29} cy={34} r={5} />
+      <circle cx={67} cy={28} r={7} />
+      <circle cx={83} cy={43} r={3.5} />
+    </g>
+  ),
+  12: () => (
+    <g fill="#000" opacity={0.14}>
+      <path d="M22 39 8 39l3 24q9-4 17 8-7-16-6-32ZM78 39l14 0-3 24q-9-4-17 8 7-16 6-32Z" />
+      <path d="m27 20 12 9-11 5ZM73 20l-12 9 11 5Z" />
+    </g>
+  ),
+  13: () => (
+    <g fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" opacity={0.4}>
+      <path d="M20 30l-9-8M17 45l-9-1M19 58l-7 6M80 30l9-8M83 45l9-1M81 58l7 6" />
+    </g>
+  ),
+};
 
 export const COLOURS = [
   "#d4006f",
